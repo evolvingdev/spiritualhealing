@@ -8,6 +8,8 @@ export const AUDIT_ACTIONS = [
   'account.password_changed',
   'account.email_change_requested',
   'account.mfa_factor_removed',
+  'account.consent_granted',
+  'account.consent_withdrawn',
   'admin.user_looked_up',
   'admin.role_granted',
   'admin.role_revoked',
@@ -17,6 +19,9 @@ export const AUDIT_ACTIONS = [
   'admin.booking_cancelled',
   'admin.payouts_viewed',
   'admin.payout_recorded',
+  'practitioner.intake_viewed',
+  'practitioner.notes_viewed',
+  'practitioner.notes_saved',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

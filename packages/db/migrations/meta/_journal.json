@@ -92,6 +92,20 @@
       "when": 1798491339336,
       "tag": "0012_payments_access",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798492331094,
+      "tag": "0013_sensitive_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798492333164,
+      "tag": "0014_sensitive_data_access",
+      "breakpoints": true
     }
   ]
 }

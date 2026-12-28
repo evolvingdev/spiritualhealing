@@ -30,4 +30,10 @@ export {
   type PaymentStatusValue,
   type RefundStatusValue,
 } from './payments.js';
+export {
+  consentEvents,
+  type ConsentActionValue,
+  type ConsentPurposeValue,
+} from './consent-events.js';
+export { sessionIntakes, sessionNotes } from './session-records.js';
 export { AUDIT_ACTIONS, auditEvents, type AuditAction, type AuditDetails } from './audit-events.js';
