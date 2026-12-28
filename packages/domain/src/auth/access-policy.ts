@@ -6,6 +6,7 @@ export const PERMISSIONS = [
   'account:manage-credentials',
   'account:manage-profile',
   'account:manage-consents',
+  'account:exercise-rights',
   'roles:manage',
   'practice:manage-own',
   'practitioners:moderate',
@@ -31,7 +32,8 @@ export interface AccessPolicy<P extends string = Permission> {
   readonly permissionsAllowedBeforeMfa: ReadonlySet<P>;
   /**
    * Permissions usable before the current Terms, Privacy Notice and age attestation are accepted:
-   * reading one's own state, accepting them, and securing one's own credentials.
+   * reading one's own state, accepting them, securing one's own credentials, and exercising one's
+   * rights over one's own data.
    */
   readonly permissionsAllowedBeforePolicyAcceptance: ReadonlySet<P>;
 }
@@ -40,14 +42,13 @@ const ACCOUNT_SELF_SERVICE = [
   'account:read-self',
   'account:accept-policies',
   'account:manage-credentials',
+  // Leaving, taking one's data along and withdrawing consent must not depend on accepting new terms.
+  'account:manage-consents',
+  'account:exercise-rights',
 ] as const satisfies readonly Permission[];
 
 export const ACCESS_POLICY: AccessPolicy = {
-  baselinePermissions: new Set<Permission>([
-    ...ACCOUNT_SELF_SERVICE,
-    'account:manage-profile',
-    'account:manage-consents',
-  ]),
+  baselinePermissions: new Set<Permission>([...ACCOUNT_SELF_SERVICE, 'account:manage-profile']),
   rolePermissions: {
     client: new Set<Permission>(['bookings:manage-own', 'tracking:manage-own']),
     practitioner: new Set<Permission>(['practice:manage-own']),

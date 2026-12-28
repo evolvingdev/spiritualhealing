@@ -43,6 +43,7 @@ export {
 export {
   findReceivedPayment,
   isEarnedByPractitioner,
+  isReturned,
   refundOwed,
   SETTLEMENT_DELAY_MS,
   splitPayment,
@@ -106,3 +107,9 @@ export {
 } from './bookings/session-record-rules.js';
 export { addDays, localDate, type CalendarDate } from './tracking/calendar.js';
 export { calculateStreak, type PracticeFrequency, type Streak } from './tracking/streaks.js';
+export {
+  isReminderDue,
+  REMINDER_LEAD_MS,
+  reminderTime,
+  type ReminderKind,
+} from './notifications/reminders.js';

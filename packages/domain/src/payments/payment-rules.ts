@@ -32,8 +32,13 @@ export interface ExpectedPayment {
   readonly currency: string;
 }
 
-/** The money has reached us. A payment refunded since was captured first. */
+/** The money has reached us at some point. A payment refunded since was captured first. */
 const RECEIVED_STATUSES: ReadonlySet<string> = new Set(['captured', 'refunded']);
+
+/** Given back at the provider. Only a payment we still hold may confirm a booking. */
+export function isReturned({ status }: ProviderPayment): boolean {
+  return status === 'refunded';
+}
 
 /** The payment that settles an order. The order, the amount and the currency must all match ours. */
 export function findReceivedPayment(

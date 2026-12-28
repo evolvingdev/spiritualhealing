@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   findReceivedPayment,
   isEarnedByPractitioner,
+  isReturned,
   refundOwed,
   splitPayment,
   type PaidBooking,
@@ -44,8 +45,11 @@ describe('findReceivedPayment', () => {
     expect(findReceivedPayment([payment({ status: 'failed' }), received], expected)).toBe(received);
   });
 
-  it('still counts a payment that has been refunded since', () => {
-    expect(findReceivedPayment([payment({ status: 'refunded' })], expected)).not.toBeNull();
+  it('finds a payment that has been refunded since, and tells it apart', () => {
+    const returned = payment({ status: 'refunded' });
+    expect(findReceivedPayment([returned], expected)).toBe(returned);
+    expect(isReturned(returned)).toBe(true);
+    expect(isReturned(payment())).toBe(false);
   });
 
   it.each([
