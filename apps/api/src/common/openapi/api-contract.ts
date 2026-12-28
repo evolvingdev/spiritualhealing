@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiResponse, type ApiBodyOptions } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiQuery, ApiResponse, type ApiBodyOptions } from '@nestjs/swagger';
 import { errorEnvelopeSchema } from '@spiritualhealing/shared';
 import { z } from 'zod';
 
@@ -8,6 +8,7 @@ type OpenApiSchema = Extract<ApiBodyOptions, { schema: unknown }>['schema'];
 export interface ApiContractOptions {
   readonly summary: string;
   readonly body?: z.ZodType;
+  readonly query?: z.ZodObject;
   /** The success status, and the response's schema unless it has no body. */
   readonly status: number;
   readonly response?: z.ZodType;
@@ -21,12 +22,14 @@ export interface ApiContractOptions {
 export function ApiContract({
   summary,
   body,
+  query,
   status,
   response,
 }: ApiContractOptions): MethodDecorator {
   return applyDecorators(
     ApiOperation({ summary }),
     ...(body === undefined ? [] : [ApiBody({ schema: toOpenApiSchema(body, 'input') })]),
+    ...(query === undefined ? [] : describeQuery(query)),
     ApiResponse(
       response === undefined
         ? { status, description: 'Success' }
@@ -36,6 +39,16 @@ export function ApiContract({
       status: 'default',
       description: 'Error envelope',
       schema: toOpenApiSchema(errorEnvelopeSchema, 'output'),
+    }),
+  );
+}
+
+function describeQuery(query: z.ZodObject): MethodDecorator[] {
+  return Object.entries<z.ZodType>(query.shape).map(([name, schema]) =>
+    ApiQuery({
+      name,
+      required: !schema.safeParse(undefined).success,
+      schema: toOpenApiSchema(schema, 'input'),
     }),
   );
 }

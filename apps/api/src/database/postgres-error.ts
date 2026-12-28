@@ -15,3 +15,13 @@ export function readPostgresCode(error: unknown): string | undefined {
   }
   return undefined;
 }
+
+/** Whether a statement failed because of the named constraint. */
+export function violatesConstraint(error: unknown, constraint: string): boolean {
+  for (let current: unknown = error; current instanceof Error; current = current.cause) {
+    if (Reflect.get(current, 'constraint_name') === constraint) {
+      return true;
+    }
+  }
+  return false;
+}

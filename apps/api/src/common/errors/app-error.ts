@@ -78,6 +78,20 @@ export class PasswordRejectedError extends AppError {
   }
 }
 
+/** A practitioner profile is missing, or lacks something it needs for this step. */
+export class PractitionerProfileIncompleteError extends AppError {
+  constructor(internalMessage: string) {
+    super(HTTP_CONFLICT, 'practitioner_profile_incomplete', internalMessage);
+  }
+}
+
+/** The caller already has as many of these as one account may have. */
+export class LimitReachedError extends AppError {
+  constructor(internalMessage: string) {
+    super(HTTP_CONFLICT, 'limit_reached', internalMessage);
+  }
+}
+
 export class RateLimitError extends AppError {
   constructor(internalMessage: string) {
     super(HTTP_TOO_MANY_REQUESTS, 'rate_limited', internalMessage);

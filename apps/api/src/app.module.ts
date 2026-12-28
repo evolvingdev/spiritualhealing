@@ -19,6 +19,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { JobsModule } from './infrastructure/jobs/jobs.module.js';
 import { SupabaseAuthModule } from './infrastructure/supabase-auth/supabase-auth.module.js';
+import { PractitionersModule } from './practitioners/practitioners.module.js';
 
 /** Per-IP baseline. Stricter, account-keyed limits are added on sensitive write endpoints. */
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -46,6 +47,7 @@ export class AppModule {
         AuthModule,
         AccountsModule,
         AdminModule,
+        PractitionersModule,
         HealthModule,
       ],
       providers: [

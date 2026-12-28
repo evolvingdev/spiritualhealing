@@ -6,7 +6,6 @@ import {
   HttpStatus,
   Inject,
   Param,
-  ParseUUIDPipe,
   Post,
   Put,
 } from '@nestjs/common';
@@ -21,8 +20,8 @@ import { ZodValidationPipe } from 'nestjs-zod';
 import { ACCOUNT_RATE_LIMITS } from '../auth/account-rate-limit.guard.js';
 import type { AuthContext } from '../auth/auth-context.js';
 import { AccountRateLimit, CurrentAuth, RequirePermission } from '../auth/decorators.js';
-import { ValidationError } from '../common/errors/app-error.js';
 import { CorrelationId } from '../common/http/correlation-id.decorator.js';
+import { ParseIdPipe } from '../common/http/parse-id.pipe.js';
 import { ApiContract } from '../common/openapi/api-contract.js';
 import { AdminUsersService } from './admin-users.service.js';
 
@@ -59,10 +58,10 @@ export class AdminUsersController {
   })
   grantPractitioner(
     @CurrentAuth() admin: AuthContext,
-    @Param('userId', new ParseUUIDPipe()) userId: string,
+    @Param('userId', new ParseIdPipe(parseUserId)) userId: UserId,
     @CorrelationId() correlationId: string,
   ): Promise<ManagedUserResponse> {
-    return this.users.grantPractitioner(admin, toUserId(userId), correlationId);
+    return this.users.grantPractitioner(admin, userId, correlationId);
   }
 
   @Delete(':userId/roles/practitioner')
@@ -74,17 +73,9 @@ export class AdminUsersController {
   })
   revokePractitioner(
     @CurrentAuth() admin: AuthContext,
-    @Param('userId', new ParseUUIDPipe()) userId: string,
+    @Param('userId', new ParseIdPipe(parseUserId)) userId: UserId,
     @CorrelationId() correlationId: string,
   ): Promise<ManagedUserResponse> {
-    return this.users.revokePractitioner(admin, toUserId(userId), correlationId);
+    return this.users.revokePractitioner(admin, userId, correlationId);
   }
-}
-
-function toUserId(value: string): UserId {
-  const userId = parseUserId(value);
-  if (userId === null) {
-    throw new ValidationError('userId is not a UUID');
-  }
-  return userId;
 }

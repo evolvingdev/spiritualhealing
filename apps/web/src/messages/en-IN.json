@@ -35,6 +35,8 @@
     "policy_version_outdated": "Our terms have just been updated. Please review them again.",
     "mfa_factor_required": "Your role requires at least one authenticator app, so this one cannot be removed.",
     "password_rejected": "Please choose a different password. It may be too weak or the same as your current one.",
+    "practitioner_profile_incomplete": "Please complete your practitioner profile first.",
+    "limit_reached": "You have reached the maximum number allowed.",
     "validation_error": "Please check the highlighted fields.",
     "forbidden": "You do not have permission to do this.",
     "not_found": "We could not find what you were looking for.",

@@ -10,6 +10,8 @@ export const errorCodeSchema = z.enum([
   'policy_version_outdated',
   'mfa_factor_required',
   'password_rejected',
+  'practitioner_profile_incomplete',
+  'limit_reached',
   'not_found',
   'payload_too_large',
   'rate_limited',

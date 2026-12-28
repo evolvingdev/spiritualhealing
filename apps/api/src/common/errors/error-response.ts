@@ -15,6 +15,8 @@ const PUBLIC_ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   policy_version_outdated: 'The terms have been updated. Please review them again.',
   mfa_factor_required: 'Your role requires at least one authenticator app.',
   password_rejected: 'Please choose a different password.',
+  practitioner_profile_incomplete: 'Please complete the practitioner profile first.',
+  limit_reached: 'You have reached the maximum number allowed.',
   not_found: 'The requested resource was not found.',
   payload_too_large: 'The request is too large.',
   rate_limited: 'Too many requests. Please wait a moment and try again.',

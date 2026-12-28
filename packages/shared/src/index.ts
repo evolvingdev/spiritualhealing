@@ -42,3 +42,50 @@ export {
   type ErrorCode,
   type ErrorEnvelope,
 } from './errors/error-envelope.schema.js';
+export { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from './pagination/cursor-page.schema.js';
+export {
+  practitionerProfileResponseSchema,
+  savePractitionerProfileRequestSchema,
+  SESSION_LANGUAGES,
+  type PractitionerProfileResponse,
+  type SavePractitionerProfileRequest,
+} from './practitioners/practitioner-profile.schema.js';
+export {
+  createServiceRequestSchema,
+  practitionerServiceListSchema,
+  practitionerServiceSchema,
+  updateServiceRequestSchema,
+  type CreateServiceRequest,
+  type PractitionerServiceList,
+  type PractitionerServiceResponse,
+  type UpdateServiceRequest,
+} from './practitioners/practitioner-service.schema.js';
+export {
+  availabilityExceptionListSchema,
+  availabilityExceptionSchema,
+  createAvailabilityExceptionRequestSchema,
+  minuteOfDay,
+  slotsQuerySchema,
+  slotsResponseSchema,
+  timeOfDay,
+  weeklyAvailabilitySchema,
+  type AvailabilityExceptionList,
+  type AvailabilityExceptionResponse,
+  type CreateAvailabilityExceptionRequest,
+  type SlotsQuery,
+  type SlotsResponse,
+  type WeeklyAvailability,
+} from './practitioners/availability.schema.js';
+export {
+  practitionerListQuerySchema,
+  practitionerListResponseSchema,
+  practitionerModerationResponseSchema,
+  practitionerSlugSchema,
+  publicPractitionerSchema,
+  publicServiceListSchema,
+  type PractitionerListQuery,
+  type PractitionerListResponse,
+  type PractitionerModerationResponse,
+  type PublicPractitioner,
+  type PublicServiceList,
+} from './practitioners/directory.schema.js';

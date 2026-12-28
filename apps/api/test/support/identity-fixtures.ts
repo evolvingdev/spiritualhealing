@@ -118,6 +118,16 @@ export class IdentityFixtures {
     return rows.length > 0;
   }
 
+  /** Extra services for a practitioner, without spending the API's rate limit. */
+  async addServices(practitionerId: string, count: number): Promise<void> {
+    await this.sql`
+      insert into app.practitioner_services
+        (practitioner_id, title, description, duration_minutes, buffer_minutes, price_minor)
+      select ${practitionerId}, 'Service ' || n, '', 60, 0, 100000
+      from generate_series(1, ${count}::int) as n
+    `;
+  }
+
   /** As if the API had last seen the session at `at`. */
   async recordActivity(sessionId: string, at: Date): Promise<void> {
     await this.sql`

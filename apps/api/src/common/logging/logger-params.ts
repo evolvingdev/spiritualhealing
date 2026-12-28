@@ -25,6 +25,7 @@ const REDACTED_PATHS = [
   '*.password',
   '*.email',
   '*.phone',
+  '*.meetingUrl',
   '*.otp',
 ];
 

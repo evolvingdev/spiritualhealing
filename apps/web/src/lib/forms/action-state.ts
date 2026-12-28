@@ -51,6 +51,8 @@ const API_ERROR_KEYS: Readonly<Record<ApiErrorCode, ErrorKey>> = {
   policy_version_outdated: 'policy_version_outdated',
   mfa_factor_required: 'mfa_factor_required',
   password_rejected: 'password_rejected',
+  practitioner_profile_incomplete: 'practitioner_profile_incomplete',
+  limit_reached: 'limit_reached',
   not_found: 'not_found',
   payload_too_large: 'payload_too_large',
   rate_limited: 'rate_limited',

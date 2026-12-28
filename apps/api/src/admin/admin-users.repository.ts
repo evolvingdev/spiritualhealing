@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { userRoles, type Database } from '@spiritualhealing/db';
+import { practitionerProfiles, userRoles, type Database } from '@spiritualhealing/db';
 import { isRole, parseUserId, type Role, type UserId } from '@spiritualhealing/domain';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { recordAuditEvent, type AuditEvent } from '../audit/audit-log.js';
@@ -60,7 +60,10 @@ export class AdminUsersRepository {
     });
   }
 
-  /** Idempotent: revoking a role the user (or a non-existent user) lacks changes nothing. */
+  /**
+   * Idempotent: revoking a role the user (or a non-existent user) lacks changes nothing. A former
+   * practitioner's profile goes back to draft, so granting the role again does not republish it.
+   */
   async revokeRole({
     role,
     actorUserId,
@@ -73,6 +76,12 @@ export class AdminUsersRepository {
         .where(and(eq(userRoles.userId, targetUserId), eq(userRoles.role, role)))
         .returning({ role: userRoles.role });
       if (revoked.length > 0) {
+        if (role === 'practitioner') {
+          await tx
+            .update(practitionerProfiles)
+            .set({ status: 'draft' })
+            .where(eq(practitionerProfiles.userId, targetUserId));
+        }
         await recordAuditEvent(tx, {
           action: 'admin.role_revoked',
           actorUserId,
