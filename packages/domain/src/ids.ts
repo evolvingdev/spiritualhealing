@@ -9,6 +9,7 @@ export type SessionId = Brand<string, 'SessionId'>;
 export type ServiceId = Brand<string, 'ServiceId'>;
 export type AvailabilityExceptionId = Brand<string, 'AvailabilityExceptionId'>;
 export type BookingId = Brand<string, 'BookingId'>;
+export type PaymentId = Brand<string, 'PaymentId'>;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -39,4 +40,9 @@ export function parseAvailabilityExceptionId(value: string): AvailabilityExcepti
 export function parseBookingId(value: string): BookingId | null {
   // Branding is the point of this function: the cast is only reached after the format check.
   return isUuid(value) ? (value as BookingId) : null;
+}
+
+export function parsePaymentId(value: string): PaymentId | null {
+  // Branding is the point of this function: the cast is only reached after the format check.
+  return isUuid(value) ? (value as PaymentId) : null;
 }

@@ -2,11 +2,13 @@ export {
   isUuid,
   parseAvailabilityExceptionId,
   parseBookingId,
+  parsePaymentId,
   parseServiceId,
   parseSessionId,
   parseUserId,
   type AvailabilityExceptionId,
   type BookingId,
+  type PaymentId,
   type ServiceId,
   type SessionId,
   type UserId,
@@ -38,6 +40,15 @@ export {
   type BookingState,
   type BookingStatus,
 } from './bookings/booking-rules.js';
+export {
+  findReceivedPayment,
+  isEarnedByPractitioner,
+  refundOwed,
+  SETTLEMENT_DELAY_MS,
+  splitPayment,
+  type PaidBooking,
+  type ProviderPayment,
+} from './payments/payment-rules.js';
 export {
   findMissingForPublication,
   type PublicationReadiness,

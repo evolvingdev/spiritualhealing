@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseAvailabilityExceptionId,
   parseBookingId,
+  parsePaymentId,
   parseServiceId,
   parseSessionId,
   parseUserId,
@@ -13,6 +14,7 @@ const PARSERS = [
   parseServiceId,
   parseAvailabilityExceptionId,
   parseBookingId,
+  parsePaymentId,
 ];
 
 describe('ID parsers', () => {
