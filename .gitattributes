@@ -1,0 +1,2 @@
+# LF everywhere, whatever the platform, so `pnpm format:check` gives the same answer on Windows and in CI.
+* text=auto eol=lf
