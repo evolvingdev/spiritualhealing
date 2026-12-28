@@ -20,4 +20,14 @@ export {
   type BookingPartyValue,
   type BookingStatusValue,
 } from './bookings.js';
+export {
+  ledgerEntries,
+  payments,
+  paymentWebhookEvents,
+  payouts,
+  refunds,
+  type LedgerEntryKind,
+  type PaymentStatusValue,
+  type RefundStatusValue,
+} from './payments.js';
 export { AUDIT_ACTIONS, auditEvents, type AuditAction, type AuditDetails } from './audit-events.js';

@@ -78,6 +78,20 @@
       "when": 1798490509377,
       "tag": "0010_bookings_access",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798491337168,
+      "tag": "0011_payments",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798491339336,
+      "tag": "0012_payments_access",
+      "breakpoints": true
     }
   ]
 }

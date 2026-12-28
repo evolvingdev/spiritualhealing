@@ -15,6 +15,8 @@ export const AUDIT_ACTIONS = [
   'admin.practitioner_reinstated',
   'admin.bookings_viewed',
   'admin.booking_cancelled',
+  'admin.payouts_viewed',
+  'admin.payout_recorded',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
