@@ -3,6 +3,7 @@ import { VersioningType } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import type { AppConfig } from '../../config/app-config.js';
+import { serveOpenApi } from '../openapi/serve-openapi.js';
 import { requestContextMiddleware } from './request-context.js';
 
 export const API_PREFIX = 'api';
@@ -34,6 +35,9 @@ export function configureApp(app: NestExpressApplication, config: AppConfig): vo
   app.useBodyParser('json', { limit: MAX_JSON_BODY_SIZE });
   app.setGlobalPrefix(API_PREFIX);
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: API_DEFAULT_VERSION });
+  if (config.environment !== 'production') {
+    serveOpenApi(app);
+  }
 
   const server: Server = app.getHttpServer();
   server.keepAliveTimeout = KEEP_ALIVE_TIMEOUT_MS;

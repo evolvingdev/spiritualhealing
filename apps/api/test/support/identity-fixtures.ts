@@ -113,6 +113,11 @@ export class IdentityFixtures {
     `;
   }
 
+  async hasProfile(userId: string): Promise<boolean> {
+    const rows = await this.sql`select 1 from app.user_profiles where user_id = ${userId}`;
+    return rows.length > 0;
+  }
+
   /** As if the API had last seen the session at `at`. */
   async recordActivity(sessionId: string, at: Date): Promise<void> {
     await this.sql`

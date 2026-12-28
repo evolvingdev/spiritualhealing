@@ -7,6 +7,16 @@ export {
   policyVersionSchema,
   type PolicyKindDto,
 } from './policies/policy.schema.js';
+export { localeSchema, SUPPORTED_LOCALES, type LocaleDto } from './i18n/locale.schema.js';
+export {
+  DISPLAY_NAME_MAX_LENGTH,
+  displayNameSchema,
+  profileResponseSchema,
+  timeZoneSchema,
+  updateProfileRequestSchema,
+  type ProfileResponse,
+  type UpdateProfileRequest,
+} from './accounts/profile.schema.js';
 export { meResponseSchema, type MeResponse } from './accounts/me.schema.js';
 export {
   completeOnboardingRequestSchema,

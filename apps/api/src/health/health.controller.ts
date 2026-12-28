@@ -1,6 +1,7 @@
-import { Controller, Get, Inject, VERSION_NEUTRAL } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Inject, VERSION_NEUTRAL } from '@nestjs/common';
 import { Public } from '../auth/decorators.js';
 import { ServiceUnavailableError } from '../common/errors/app-error.js';
+import { ApiContract } from '../common/openapi/api-contract.js';
 import { DatabaseHealthRepository } from './database-health.repository.js';
 
 interface HealthStatus {
@@ -18,11 +19,13 @@ export class HealthController {
   ) {}
 
   @Get('live')
+  @ApiContract({ summary: 'Is the process up?', status: HttpStatus.OK })
   live(): HealthStatus {
     return HEALTHY;
   }
 
   @Get('ready')
+  @ApiContract({ summary: 'Is the database reachable?', status: HttpStatus.OK })
   async ready(): Promise<HealthStatus> {
     try {
       await this.database.ping();

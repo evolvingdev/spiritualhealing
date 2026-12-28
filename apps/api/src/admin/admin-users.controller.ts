@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { parseUserId, type UserId } from '@spiritualhealing/domain';
 import {
+  managedUserResponseSchema,
   userLookupRequestSchema,
   type ManagedUserResponse,
   type UserLookupRequest,
@@ -22,6 +23,7 @@ import type { AuthContext } from '../auth/auth-context.js';
 import { AccountRateLimit, CurrentAuth, RequirePermission } from '../auth/decorators.js';
 import { ValidationError } from '../common/errors/app-error.js';
 import { CorrelationId } from '../common/http/correlation-id.decorator.js';
+import { ApiContract } from '../common/openapi/api-contract.js';
 import { AdminUsersService } from './admin-users.service.js';
 
 /** Admin-only role management (permission `roles:manage`: admins after MFA). Every call is audited. */
@@ -34,6 +36,12 @@ export class AdminUsersController {
   @Post('lookup')
   @HttpCode(HttpStatus.OK)
   @AccountRateLimit(ACCOUNT_RATE_LIMITS.standard)
+  @ApiContract({
+    summary: 'Find a user by email',
+    body: userLookupRequestSchema,
+    status: HttpStatus.OK,
+    response: managedUserResponseSchema,
+  })
   lookUp(
     @CurrentAuth() admin: AuthContext,
     @Body(new ZodValidationPipe(userLookupRequestSchema)) body: UserLookupRequest,
@@ -44,6 +52,11 @@ export class AdminUsersController {
 
   @Put(':userId/roles/practitioner')
   @AccountRateLimit(ACCOUNT_RATE_LIMITS.standard)
+  @ApiContract({
+    summary: 'Make a user a practitioner',
+    status: HttpStatus.OK,
+    response: managedUserResponseSchema,
+  })
   grantPractitioner(
     @CurrentAuth() admin: AuthContext,
     @Param('userId', new ParseUUIDPipe()) userId: string,
@@ -54,6 +67,11 @@ export class AdminUsersController {
 
   @Delete(':userId/roles/practitioner')
   @AccountRateLimit(ACCOUNT_RATE_LIMITS.standard)
+  @ApiContract({
+    summary: 'Remove the practitioner role from a user',
+    status: HttpStatus.OK,
+    response: managedUserResponseSchema,
+  })
   revokePractitioner(
     @CurrentAuth() admin: AuthContext,
     @Param('userId', new ParseUUIDPipe()) userId: string,

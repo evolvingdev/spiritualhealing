@@ -15,6 +15,7 @@ import {
   changeEmailRequestSchema,
   changePasswordRequestSchema,
   completeOnboardingRequestSchema,
+  meResponseSchema,
   type ChangeEmailRequest,
   type ChangePasswordRequest,
   type CompleteOnboardingRequest,
@@ -30,6 +31,7 @@ import {
   RequireRecentAuthentication,
 } from '../auth/decorators.js';
 import { CorrelationId } from '../common/http/correlation-id.decorator.js';
+import { ApiContract } from '../common/openapi/api-contract.js';
 import { AccountsService } from './accounts.service.js';
 
 /** The caller's own account. Every route acts on the authenticated user only, never on an ID from the request. */
@@ -39,6 +41,11 @@ export class AccountsController {
 
   @Get()
   @RequirePermission('account:read-self')
+  @ApiContract({
+    summary: 'Who you are, and what you must still do before using the app',
+    status: HttpStatus.OK,
+    response: meResponseSchema,
+  })
   getMe(@CurrentAuth() auth: AuthContext): MeResponse {
     return this.accounts.describeCaller(auth);
   }
@@ -47,6 +54,11 @@ export class AccountsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @RequirePermission('account:accept-policies')
   @AccountRateLimit(ACCOUNT_RATE_LIMITS.standard)
+  @ApiContract({
+    summary: 'Accept the current policies and confirm you are an adult',
+    body: completeOnboardingRequestSchema,
+    status: HttpStatus.NO_CONTENT,
+  })
   async completeOnboarding(
     @CurrentAuth() auth: AuthContext,
     @Body(new ZodValidationPipe(completeOnboardingRequestSchema)) body: CompleteOnboardingRequest,
@@ -61,6 +73,11 @@ export class AccountsController {
   @RequirePermission('account:manage-credentials')
   @RequireRecentAuthentication()
   @AccountRateLimit(ACCOUNT_RATE_LIMITS.sensitive)
+  @ApiContract({
+    summary: 'Change your password (needs a recent sign-in)',
+    body: changePasswordRequestSchema,
+    status: HttpStatus.NO_CONTENT,
+  })
   async changePassword(
     @CurrentAuth() auth: AuthContext,
     @Body(new ZodValidationPipe(changePasswordRequestSchema)) body: ChangePasswordRequest,
@@ -75,6 +92,11 @@ export class AccountsController {
   @RequirePermission('account:manage-credentials')
   @RequireRecentAuthentication()
   @AccountRateLimit(ACCOUNT_RATE_LIMITS.sensitive)
+  @ApiContract({
+    summary: 'Ask to change your email address (needs a recent sign-in)',
+    body: changeEmailRequestSchema,
+    status: HttpStatus.ACCEPTED,
+  })
   async requestEmailChange(
     @CurrentAuth() auth: AuthContext,
     @Body(new ZodValidationPipe(changeEmailRequestSchema)) body: ChangeEmailRequest,
@@ -88,6 +110,10 @@ export class AccountsController {
   @RequirePermission('account:manage-credentials')
   @RequireRecentAuthentication()
   @AccountRateLimit(ACCOUNT_RATE_LIMITS.sensitive)
+  @ApiContract({
+    summary: 'Remove one of your authenticators (needs a recent sign-in)',
+    status: HttpStatus.NO_CONTENT,
+  })
   async removeMfaFactor(
     @CurrentAuth() auth: AuthContext,
     @Param('factorId', new ParseUUIDPipe()) factorId: string,
