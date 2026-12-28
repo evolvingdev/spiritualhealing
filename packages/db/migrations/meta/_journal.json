@@ -29,6 +29,27 @@
       "when": 1795622154815,
       "tag": "0003_auth_module_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798488454847,
+      "tag": "0004_user_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798488456923,
+      "tag": "0005_user_profiles_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798488459425,
+      "tag": "0006_job_queue",
+      "breakpoints": true
     }
   ]
 }

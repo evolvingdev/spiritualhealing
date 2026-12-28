@@ -9,10 +9,12 @@ export {
   auditEvents,
   policyAcceptances,
   sessionActivity,
+  userProfiles,
   userRoles,
   type AuditAction,
   type AuditDetails,
   type PolicyKindValue,
+  type UserLocaleValue,
   type UserRoleValue,
 } from './schema/index.js';
 export { migrateDatabase } from './migrate.js';
