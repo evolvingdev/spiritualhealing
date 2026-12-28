@@ -1,4 +1,28 @@
-export { isUuid, parseSessionId, parseUserId, type SessionId, type UserId } from './ids.js';
+export {
+  isUuid,
+  parseAvailabilityExceptionId,
+  parseServiceId,
+  parseSessionId,
+  parseUserId,
+  type AvailabilityExceptionId,
+  type ServiceId,
+  type SessionId,
+  type UserId,
+} from './ids.js';
+export { type Interval } from './scheduling/intervals.js';
+export {
+  hasOverlappingHours,
+  isWeekday,
+  type Weekday,
+  type WeeklyHours,
+} from './scheduling/weekly-hours.js';
+export { findSlots, type Availability, type SessionLength } from './scheduling/slots.js';
+export {
+  findMissingForPublication,
+  type PublicationReadiness,
+  type PublicationRequirement,
+} from './practitioners/publication.js';
+export { buildPractitionerSlug } from './practitioners/slug.js';
 export { isRole, PRIVILEGED_ROLES, ROLES, type Role } from './auth/roles.js';
 export {
   ACCESS_POLICY,

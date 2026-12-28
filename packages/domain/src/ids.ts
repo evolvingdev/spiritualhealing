@@ -3,7 +3,11 @@ declare const brand: unique symbol;
 type Brand<Value, Name extends string> = Value & { readonly [brand]: Name };
 
 export type UserId = Brand<string, 'UserId'>;
+/** A Supabase sign-in session, not a session with a practitioner. */
 export type SessionId = Brand<string, 'SessionId'>;
+/** Something a practitioner offers, such as a 60-minute reading. */
+export type ServiceId = Brand<string, 'ServiceId'>;
+export type AvailabilityExceptionId = Brand<string, 'AvailabilityExceptionId'>;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,4 +23,14 @@ export function parseUserId(value: string): UserId | null {
 export function parseSessionId(value: string): SessionId | null {
   // Branding is the point of this function: the cast is only reached after the format check.
   return isUuid(value) ? (value as SessionId) : null;
+}
+
+export function parseServiceId(value: string): ServiceId | null {
+  // Branding is the point of this function: the cast is only reached after the format check.
+  return isUuid(value) ? (value as ServiceId) : null;
+}
+
+export function parseAvailabilityExceptionId(value: string): AvailabilityExceptionId | null {
+  // Branding is the point of this function: the cast is only reached after the format check.
+  return isUuid(value) ? (value as AvailabilityExceptionId) : null;
 }
