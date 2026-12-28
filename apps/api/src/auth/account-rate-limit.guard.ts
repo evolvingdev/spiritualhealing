@@ -49,6 +49,8 @@ export class AccountRateLimitGuard implements CanActivate {
 export const ACCOUNT_RATE_LIMITS = {
   /** Credential and MFA changes. */
   sensitive: { limit: 5, windowMs: 15 * 60 * MILLISECONDS_PER_SECOND },
+  /** Reading a whole data export, page by page. */
+  export: { limit: 60, windowMs: 60 * MILLISECONDS_PER_SECOND },
   /** Ordinary writes, such as accepting policies or an admin managing roles. */
   standard: { limit: 30, windowMs: 60 * MILLISECONDS_PER_SECOND },
 } as const;

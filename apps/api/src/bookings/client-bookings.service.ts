@@ -32,9 +32,13 @@ import {
 import { CLOCK, type Clock } from '../common/time/clock.js';
 import { violatesConstraint } from '../database/postgres-error.js';
 import { JobQueue } from '../infrastructure/jobs/job-queue.js';
-import { DirectoryRepository } from '../practitioners/directory.repository.js';
+import {
+  DirectoryRepository,
+  type BookableServiceRecord,
+} from '../practitioners/directory.repository.js';
 import { lockPractitionerProfile } from '../practitioners/lock-practitioner-profile.js';
 import { BookingCancellationService } from './booking-cancellation.service.js';
+import { queueNotification, queueReminders } from './booking-notification.job.js';
 import { BookingScheduleService } from './booking-schedule.service.js';
 import type { BookingRecord, BookingScope, BookingStore } from './booking-store.js';
 import { toBookingPage, toClientBooking, toPageResponse } from './booking-views.js';
@@ -131,17 +135,16 @@ export class ClientBookingsService {
       return previous;
     }
 
-    const service = await this.directory.findBookableService(serviceId, store.executor);
-    if (service === null) {
-      throw new NotFoundError('No such service that can be booked');
-    }
-    const { practitionerId, durationMinutes, bufferMinutes } = service;
+    const { practitionerId } = await this.requireBookableService(store, serviceId);
     if (practitionerId === clientId) {
       throw new ValidationError('Practitioners cannot book themselves');
     }
 
     const { timeZone } = await lockPractitionerProfile(store.executor, practitionerId);
-    // Read only now: waiting for the locks may have taken a moment.
+    // Read again now that nothing can change: the practitioner may have been hidden, or lost the
+    // role, while this request waited for the lock.
+    const service = await this.requireBookableService(store, serviceId);
+    const { durationMinutes, bufferMinutes } = service;
     const now = this.clock.now();
     await store.expireStaleHolds(practitionerId, now);
     if ((await store.countUnpaidHolds(clientId, now)) >= MAX_UNPAID_HOLDS_PER_CLIENT) {
@@ -175,6 +178,17 @@ export class ClientBookingsService {
       { startAfter: holdExpiresAt },
     );
     return booking;
+  }
+
+  private async requireBookableService(
+    store: BookingStore,
+    serviceId: ServiceId,
+  ): Promise<BookableServiceRecord> {
+    const service = await this.directory.findBookableService(serviceId, store.executor);
+    if (service === null) {
+      throw new NotFoundError('No such service that can be booked');
+    }
+    return service;
   }
 
   private async move(
@@ -218,7 +232,7 @@ export class ClientBookingsService {
       throw new SlotUnavailableError('The requested start is not one of the free slots');
     }
     const endsAt = addMinutes(startsAt, durationMinutes);
-    await store.update(
+    const moved = await store.update(
       bookingId,
       {
         startsAt,
@@ -228,6 +242,8 @@ export class ClientBookingsService {
       },
       now,
     );
+    await queueNotification(this.jobs, store, moved, 'rescheduled');
+    await queueReminders(this.jobs, store, moved, now);
   }
 
   /** The database has the last word on double-booking; this turns its refusal into a clear answer. */

@@ -12,7 +12,7 @@ export const policyVersionSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
  * accept it again before using the service. The web shows these; the API accepts only these.
  */
 export const CURRENT_POLICY_VERSIONS = {
-  terms_of_service: '2026-11-25',
-  privacy_notice: '2026-11-25',
+  terms_of_service: '2026-12-29',
+  privacy_notice: '2026-12-29',
   adult_attestation: '2026-11-25',
 } as const satisfies Readonly<Record<PolicyKindDto, string>>;

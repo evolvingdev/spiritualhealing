@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
 import { BookingsRepository } from '../bookings/bookings.repository.js';
 import {
@@ -35,6 +35,8 @@ export interface WebhookDelivery {
 
 @Injectable()
 export class WebhooksService {
+  private readonly logger = new Logger(WebhooksService.name);
+
   constructor(
     @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(BookingsRepository) private readonly bookings: BookingsRepository,
@@ -70,9 +72,14 @@ export class WebhooksService {
         return;
       }
       const payment = await payments.findByProviderReference(reference);
-      if (payment !== null) {
-        await this.jobs.enqueue(store.executor, paymentSyncJob, { paymentId: payment.id });
+      if (payment === null) {
+        this.logger.warn(
+          { event: 'payments.unknown_payment', eventId: id.data, eventType },
+          'Razorpay reported a payment we have no record of',
+        );
+        return;
       }
+      await this.jobs.enqueue(store.executor, paymentSyncJob, { paymentId: payment.id });
     });
   }
 }

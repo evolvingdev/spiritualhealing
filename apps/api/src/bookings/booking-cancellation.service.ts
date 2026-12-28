@@ -8,6 +8,7 @@ import {
 import { InvalidBookingStateError, NotFoundError } from '../common/errors/app-error.js';
 import { CLOCK, type Clock } from '../common/time/clock.js';
 import { JobQueue } from '../infrastructure/jobs/job-queue.js';
+import { queueNotification } from './booking-notification.job.js';
 import { bookingRefundJob } from './booking-refund.job.js';
 import type { BookingRecord, BookingScope, BookingStore } from './booking-store.js';
 import { BookingsRepository } from './bookings.repository.js';
@@ -56,6 +57,10 @@ export class BookingCancellationService {
       );
       if (refundMinor > 0) {
         await this.jobs.enqueue(store.executor, bookingRefundJob, { bookingId });
+      }
+      // Nobody was told about a booking that was never paid.
+      if (booking.confirmedAt !== null) {
+        await queueNotification(this.jobs, store, booking, 'cancelled');
       }
       await onCancelled?.(store, cancelled);
     });

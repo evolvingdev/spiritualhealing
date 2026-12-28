@@ -40,6 +40,17 @@ export const TERMS_OF_SERVICE: Readonly<Record<Locale, LegalDocument>> = {
         ],
       },
       {
+        heading: 'Bookings, payments and refunds',
+        paragraphs: [
+          'Sessions take place online, on the practitioner’s own meeting link. The price is shown before you book and includes everything you pay. Payments are handled by Razorpay.',
+          'When you choose a time we hold it for 15 minutes. The booking is confirmed once your payment is verified. If a payment arrives after the time has been released, we refund it in full.',
+          'If you cancel 24 hours or more before the start, we refund the full price. If you cancel later than that, or do not attend, there is no refund. You may move a booking once, up to 24 hours before the start, at the same price.',
+          'If the practitioner or Spiriteal cancels, or the practitioner does not attend, we refund the full price. Please tell us about a missed session within 24 hours after it was due to end.',
+          'Refunds go back to the way you paid. Your bank decides how quickly they appear.',
+          'Practitioners are paid for sessions held, and for those cancelled too late for a refund, after our commission. We make these payments by bank transfer.',
+        ],
+      },
+      {
         heading: 'Acceptable use',
         paragraphs: [
           'Do not misuse Spiriteal: for example, do not try to access accounts or data that are not yours, interfere with the service, upload malicious code, harass others, or use the service for anything unlawful.',
@@ -56,7 +67,7 @@ export const TERMS_OF_SERVICE: Readonly<Record<Locale, LegalDocument>> = {
       {
         heading: 'Ending your account',
         paragraphs: [
-          'You may stop using Spiriteal and ask us to delete your account at any time. Our Privacy Notice explains what happens to your data.',
+          'You may stop using Spiriteal and delete your account at any time, once upcoming bookings, refunds and earnings are settled. Our Privacy Notice explains what happens to your data.',
         ],
       },
       {
@@ -109,6 +120,17 @@ export const TERMS_OF_SERVICE: Readonly<Record<Locale, LegalDocument>> = {
         ],
       },
       {
+        heading: 'बुकिंग, भुगतान और रिफ़ंड',
+        paragraphs: [
+          'सत्र ऑनलाइन, प्रैक्टिशनर के अपने मीटिंग लिंक पर होते हैं। कीमत बुक करने से पहले दिखाई जाती है और उसमें आपका पूरा भुगतान शामिल होता है। भुगतान Razorpay के माध्यम से होते हैं।',
+          'जब आप कोई समय चुनते हैं, तो हम उसे 15 मिनट तक आपके लिए रोककर रखते हैं। भुगतान की पुष्टि होने पर बुकिंग पक्की होती है। यदि भुगतान समय छूट जाने के बाद पहुँचता है, तो हम पूरी राशि लौटा देते हैं।',
+          'यदि आप शुरू होने से 24 घंटे या उससे अधिक पहले रद्द करते हैं, तो हम पूरी कीमत लौटाते हैं। इसके बाद रद्द करने पर, या सत्र में न आने पर, कोई रिफ़ंड नहीं मिलता। आप किसी बुकिंग का समय एक बार, शुरू होने से 24 घंटे पहले तक, उसी कीमत पर बदल सकते हैं।',
+          'यदि प्रैक्टिशनर या Spiriteal सत्र रद्द करता है, या प्रैक्टिशनर नहीं आते, तो हम पूरी कीमत लौटाते हैं। छूटे हुए सत्र के बारे में कृपया उसके तय समाप्ति समय के 24 घंटे के भीतर हमें बताएँ।',
+          'रिफ़ंड उसी माध्यम से लौटता है जिससे आपने भुगतान किया था। वह कितनी जल्दी दिखेगा, यह आपके बैंक पर निर्भर है।',
+          'प्रैक्टिशनरों को हमारा कमीशन घटाकर, हो चुके सत्रों के लिए और उन सत्रों के लिए भुगतान किया जाता है जो रिफ़ंड की समय-सीमा के बाद रद्द हुए। यह भुगतान हम बैंक ट्रांसफ़र से करते हैं।',
+        ],
+      },
+      {
         heading: 'स्वीकार्य उपयोग',
         paragraphs: [
           'Spiriteal का दुरुपयोग न करें: उदाहरण के लिए, ऐसे खातों या डेटा तक पहुँचने का प्रयास न करें जो आपके नहीं हैं, सेवा में बाधा न डालें, हानिकारक कोड अपलोड न करें, दूसरों को परेशान न करें, और सेवा का उपयोग किसी भी गैरकानूनी कार्य के लिए न करें।',
@@ -125,7 +147,7 @@ export const TERMS_OF_SERVICE: Readonly<Record<Locale, LegalDocument>> = {
       {
         heading: 'अपना खाता समाप्त करना',
         paragraphs: [
-          'आप किसी भी समय Spiriteal का उपयोग बंद कर सकते हैं और हमसे अपना खाता हटाने के लिए कह सकते हैं। आपके डेटा का क्या होता है, यह हमारी गोपनीयता सूचना में बताया गया है।',
+          'आप किसी भी समय Spiriteal का उपयोग बंद कर सकते हैं, और आगामी बुकिंग, रिफ़ंड और कमाई का निपटारा हो जाने पर अपना खाता हटा सकते हैं। आपके डेटा का क्या होता है, यह हमारी गोपनीयता सूचना में बताया गया है।',
         ],
       },
       {

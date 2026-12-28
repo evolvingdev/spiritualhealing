@@ -72,8 +72,9 @@ export class AwsFieldCipher implements FieldCipher {
   }
 }
 
-function toEncryptionContext({ table, column, recordId }: FieldLocation): Record<string, string> {
-  return { table, column, record: recordId };
+function toEncryptionContext(location: FieldLocation): Record<string, string> {
+  const { table, column, recordId, ownerId } = location;
+  return { table, column, record: recordId, owner: ownerId };
 }
 
 function createKeyring(config: EncryptionConfig): KeyringNode {

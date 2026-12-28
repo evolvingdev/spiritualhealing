@@ -2,6 +2,7 @@ import {
   bookings,
   practitionerProfiles,
   userProfiles,
+  userRoles,
   type BookingPartyValue,
   type Database,
   type DatabaseTransaction,
@@ -14,7 +15,22 @@ import {
   type Interval,
   type UserId,
 } from '@spiritualhealing/domain';
-import { and, asc, count, desc, eq, gt, isNotNull, lt, lte, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  lt,
+  lte,
+  ne,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { InstantCursor } from '../common/http/instant-cursor.js';
 
 /** Whose bookings a query may touch. Part of every query, so ownership can never be forgotten. */
@@ -220,6 +236,26 @@ export class BookingStore {
           except === null ? undefined : ne(bookings.id, except),
         ),
       );
+  }
+
+  /** Open bookings still to come whose practitioner no longer holds the role. */
+  async listWithoutPractitioner(practitionerId: UserId, now: Date): Promise<BookingId[]> {
+    const role = this.executor
+      .select({ one: sql`1` })
+      .from(userRoles)
+      .where(and(eq(userRoles.userId, practitionerId), eq(userRoles.role, 'practitioner')));
+    const rows = await this.executor
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(
+        and(
+          eq(bookings.practitionerId, practitionerId),
+          inArray(bookings.status, ['pending_payment', 'confirmed']),
+          gt(bookings.startsAt, now),
+          notExists(role),
+        ),
+      );
+    return rows.flatMap(({ id }) => parseBookingId(id) ?? []);
   }
 
   async insert(booking: NewBooking): Promise<BookingRecord> {

@@ -103,7 +103,12 @@ export type PayoutsDueResponse = z.infer<typeof payoutsDueResponseSchema>;
 export const recordPayoutRequestSchema = z.strictObject({
   practitionerId: z.uuid(),
   amountMinor: z.number().int().positive(),
-  bankReference: z.string().regex(/^[A-Za-z0-9-]{4,40}$/),
+  /** Stored in capitals, so the same transfer is recognised however it is typed. */
+  bankReference: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z0-9-]{4,40}$/),
 });
 
 export type RecordPayoutRequest = z.infer<typeof recordPayoutRequestSchema>;

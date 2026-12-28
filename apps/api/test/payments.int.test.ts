@@ -123,6 +123,7 @@ describe('payments (API)', () => {
   beforeEach(() => {
     api.testApp.clock.reset();
     provider().refundStatus = 'processed';
+    provider().acceptsRepeatedReceipts = false;
   });
 
   afterAll(async () => {
@@ -150,6 +151,29 @@ describe('payments (API)', () => {
       const { id: paymentId } = await paymentOf(id);
       expect(await fixtures.countJobs('payments.sync', paymentId)).toBe(1);
       expect(JSON.stringify(checkout)).not.toContain(TEST_PAYMENT_SETTINGS.RAZORPAY_KEY_SECRET);
+    });
+
+    it('gives everyone the one order we track, even if Razorpay created several', async () => {
+      const [client, practitioner] = await Promise.all([
+        api.readyClient(),
+        api.publishPractitioner(),
+      ]);
+      const held = await call(
+        'post',
+        '/bookings',
+        client.token,
+        { serviceId: practitioner.serviceId, startsAt: api.indianTime(5, 9).toISOString() },
+        { 'Idempotency-Key': randomUUID() },
+      );
+      const { id } = held.body as ClientBooking;
+      provider().acceptsRepeatedReceipts = true;
+      const started = await Promise.all(
+        Array.from({ length: 5 }, () => call('post', `/bookings/${id}/payment`, client.token)),
+      );
+      const { provider_order_id: tracked } = await paymentOf(id);
+      expect(started.map(({ body }) => (body as PaymentCheckout).orderId)).toEqual(
+        started.map(() => tracked),
+      );
     });
 
     it('survives Razorpay being down, and works on the next try', async () => {
@@ -277,6 +301,39 @@ describe('payments (API)', () => {
       ]);
       const receipt = await call('get', `/bookings/${id}/receipt`, client.token);
       expect(receipt.body).toMatchObject({ refundMinor: PRICE, refundStatus: 'processed' });
+    });
+  });
+
+  describe('money refunded outside the app, in Razorpay’s dashboard', () => {
+    it('never confirms a booking, and is not refunded a second time', async () => {
+      const { id, order } = await checkingOut();
+      const payment = provider().addPayment(order, { status: 'refunded' });
+      await sync(id);
+      expect(await fixtures.bookingStatus(id)).toBe('pending_payment');
+      await refund(id);
+      expect(provider().refundsOf(payment.id)).toEqual([]);
+      expect(await paymentOf(id)).toMatchObject({ status: 'refunded' });
+      expect(await fixtures.ledgerOf(id)).toEqual([
+        { kind: 'charge', amount: PRICE },
+        { kind: 'refund', amount: PRICE },
+      ]);
+    });
+
+    it('cancels a confirmed booking, so that the practitioner is not paid from it', async () => {
+      const { id, client, path, payment } = await paid();
+      provider().refundOutside(payment.id);
+      await sync(id);
+      expect((await call('get', path, client.token)).body).toMatchObject({
+        status: 'cancelled',
+        cancelledBy: 'admin',
+        refundMinor: PRICE,
+      });
+      await fixtures.shiftBooking(id, new Date(Date.now() - 2 * DAY_MS));
+      await settle(id);
+      expect(await fixtures.ledgerOf(id)).toEqual([
+        { kind: 'charge', amount: PRICE },
+        { kind: 'refund', amount: PRICE },
+      ]);
     });
   });
 
@@ -414,6 +471,25 @@ describe('payments (API)', () => {
     });
   });
 
+  describe('the nightly check', () => {
+    it('picks up settlements and refunds whose own job was lost', async () => {
+      const overdue = await paid();
+      await fixtures.shiftBooking(overdue.id, new Date(Date.now() - 3 * DAY_MS));
+      const unrefunded = await paid();
+      await call('post', `${unrefunded.path}/cancel`, unrefunded.client.token);
+      const settleJobs = await fixtures.countJobs('payments.settle-booking', overdue.id);
+      const refundJobs = await fixtures.countJobs('bookings.refund', unrefunded.id);
+
+      await service(ReconciliationJob).run();
+      expect(await fixtures.countJobs('payments.settle-booking', overdue.id)).toBe(settleJobs + 1);
+      expect(await fixtures.countJobs('bookings.refund', unrefunded.id)).toBe(refundJobs + 1);
+
+      await settle(overdue.id);
+      await service(ReconciliationJob).run();
+      expect(await fixtures.countJobs('payments.settle-booking', overdue.id)).toBe(settleJobs + 1);
+    });
+  });
+
   describe('settling a session', () => {
     it('waits a full day, then completes the booking and credits the practitioner once', async () => {
       const { id, practitioner } = await paid();
@@ -488,6 +564,17 @@ describe('payments (API)', () => {
       expect(earnings.items.map(({ kind }) => kind)).toEqual(['payout', 'earning']);
       const events = await fixtures.auditEventsFor(practitionerId);
       expect(events.map(({ action }) => action)).toEqual(['admin.payout_recorded']);
+    });
+
+    it('refuses the same bank transfer twice, even as a new request', async () => {
+      const { practitioner } = await settled();
+      const admin = await api.signIn('admin');
+      const { userId: practitionerId } = practitioner.identity;
+      const payout = { practitionerId, amountMinor: 1000, bankReference: 'UTR-DUPLICATE' };
+      expect((await record(admin.token, payout)).status).toBe(201);
+      const again = await record(admin.token, { ...payout, bankReference: 'utr-duplicate' });
+      expect(again.status).toBe(409);
+      expectErrorEnvelope(again.body, 'payout_already_recorded');
     });
 
     it('shows admins every balance above zero, page by page', async () => {

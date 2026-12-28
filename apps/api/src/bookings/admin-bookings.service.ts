@@ -38,8 +38,11 @@ export class AdminBookingsService {
       query.practitionerId === undefined ? null : parseUserId(query.practitionerId);
     const details: AuditDetails = {
       period: query.period,
-      ...(clientId === null ? {} : { clientId }),
-      ...(practitionerId === null ? {} : { practitionerId }),
+      // Which filters, never whose IDs: `details` outlives the person, unlike `targetUserId`.
+      filters:
+        [clientId === null ? '' : 'client', practitionerId === null ? '' : 'practitioner']
+          .filter((name) => name !== '')
+          .join(',') || 'none',
     };
     const page = toBookingPage(query);
     await recordAuditEvent(this.bookings.reads.executor, {

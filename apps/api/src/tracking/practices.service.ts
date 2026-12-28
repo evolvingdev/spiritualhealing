@@ -39,19 +39,21 @@ export class PracticesService {
 
   async list(auth: AuthContext): Promise<PracticeList> {
     const records = await this.tracking.listPractices(auth.userId);
-    const items = await Promise.all(records.map((record) => this.openPractice(record)));
+    const items = await Promise.all(records.map((record) => this.openPractice(auth, record)));
     return practiceListSchema.parse({ items });
   }
 
   async create(auth: AuthContext, request: SavePracticeRequest): Promise<Practice> {
-    const record = await this.sealPractice(randomUUID(), request);
+    const record = await this.sealPractice(auth, randomUUID(), request);
     await this.tracking.createPractice(auth.userId, record);
     return practiceSchema.parse({ id: record.id, ...request });
   }
 
   async replace(auth: AuthContext, id: string, request: SavePracticeRequest): Promise<Practice> {
     await this.requirePractice(auth, id);
-    if (!(await this.tracking.updatePractice(auth.userId, await this.sealPractice(id, request)))) {
+    if (
+      !(await this.tracking.updatePractice(auth.userId, await this.sealPractice(auth, id, request)))
+    ) {
       throw new NotFoundError('No such practice for this user');
     }
     return practiceSchema.parse({ id, ...request });
@@ -78,7 +80,7 @@ export class PracticesService {
     const page = found.slice(0, limit);
     const last = page.at(-1);
     return practiceLogListSchema.parse({
-      items: await Promise.all(page.map((record) => this.openLog(record))),
+      items: await Promise.all(page.map((record) => this.openLog(auth, record))),
       nextCursor:
         found.length > limit && last !== undefined
           ? encodeDateCursor({ date: last.entryDate, id: last.id })
@@ -99,7 +101,7 @@ export class PracticesService {
       id,
       entryDate: date,
       durationMinutes,
-      content: await this.content.seal('practice_logs', id, content),
+      content: await this.content.seal('practice_logs', auth.userId, id, content),
     });
     return practiceLogSchema.parse({ id, ...request });
   }
@@ -121,7 +123,7 @@ export class PracticesService {
     const datesByPractice = Map.groupBy(dates, ({ practiceId }) => practiceId);
     const items = await Promise.all(
       records.map(async (record) => {
-        const { frequency } = await this.openPractice(record);
+        const { frequency } = await this.openPractice(auth, record);
         const practicedOn = (datesByPractice.get(record.id) ?? []).map(
           ({ entryDate }) => entryDate,
         );
@@ -148,20 +150,40 @@ export class PracticesService {
   }
 
   private async sealPractice(
+    auth: AuthContext,
     id: string,
     { isActive, ...content }: SavePracticeRequest,
   ): Promise<PracticeRecord> {
-    return { id, isActive, content: await this.content.seal('practices', id, content) };
+    return {
+      id,
+      isActive,
+      content: await this.content.seal('practices', auth.userId, id, content),
+    };
   }
 
-  private async openPractice({ id, content, isActive }: PracticeRecord): Promise<Practice> {
-    const opened = await this.content.open('practices', id, content, practiceContentSchema);
+  private async openPractice(
+    auth: AuthContext,
+    { id, content, isActive }: PracticeRecord,
+  ): Promise<Practice> {
+    const opened = await this.content.open(
+      'practices',
+      auth.userId,
+      id,
+      content,
+      practiceContentSchema,
+    );
     return { id, ...opened, isActive };
   }
 
-  private async openLog(record: PracticeLogRecord): Promise<PracticeLog> {
+  private async openLog(auth: AuthContext, record: PracticeLogRecord): Promise<PracticeLog> {
     const { id, entryDate, durationMinutes, content } = record;
-    const opened = await this.content.open('practice_logs', id, content, practiceLogContentSchema);
+    const opened = await this.content.open(
+      'practice_logs',
+      auth.userId,
+      id,
+      content,
+      practiceLogContentSchema,
+    );
     return { id, date: entryDate, durationMinutes, ...opened };
   }
 }

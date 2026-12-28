@@ -24,6 +24,8 @@ const PUBLIC_ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   idempotency_key_reused: 'This request was already used for something else. Please try again.',
   payment_verification_failed: 'The payment could not be verified.',
   payout_exceeds_due: 'That is more than the practitioner is owed.',
+  account_deletion_blocked: 'Please finish what is still open on your account first.',
+  payout_already_recorded: 'That bank transfer has already been recorded.',
   not_found: 'The requested resource was not found.',
   payload_too_large: 'The request is too large.',
   rate_limited: 'Too many requests. Please wait a moment and try again.',

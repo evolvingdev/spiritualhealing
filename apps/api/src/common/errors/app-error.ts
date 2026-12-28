@@ -141,6 +141,19 @@ export class PayoutExceedsDueError extends AppError {
   }
 }
 
+export class PayoutAlreadyRecordedError extends AppError {
+  constructor() {
+    super(HTTP_CONFLICT, 'payout_already_recorded', 'This bank reference is already recorded');
+  }
+}
+
+/** Money or a session is still outstanding, or the account is an admin's. */
+export class AccountDeletionBlockedError extends AppError {
+  constructor(blocker: string) {
+    super(HTTP_CONFLICT, 'account_deletion_blocked', `Account deletion blocked: ${blocker}`);
+  }
+}
+
 export class RateLimitError extends AppError {
   constructor(internalMessage: string) {
     super(HTTP_TOO_MANY_REQUESTS, 'rate_limited', internalMessage);

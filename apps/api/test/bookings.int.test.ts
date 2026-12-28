@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { AdminBookingList, ClientBooking, ClientBookingList } from '@spiritualhealing/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { parseUserId } from '@spiritualhealing/domain';
 import { HoldExpiryJob } from '../src/bookings/hold-expiry.job.js';
+import { PractitionerDepartureJob } from '../src/bookings/practitioner-departure.job.js';
 import {
   ApiHarness,
   DAY_MS,
@@ -336,6 +338,52 @@ describe('bookings (API)', () => {
           details: { bookingId: booking.id },
         },
       ]);
+    });
+  });
+
+  describe('when a practitioner loses the role', () => {
+    const revoke = async (practitionerId: string) => {
+      const admin = await api.signIn('admin');
+      const path = `/admin/users/${practitionerId}/roles/practitioner`;
+      expect((await call('delete', path, admin.token)).status).toBe(200);
+      return { path, admin };
+    };
+    const runJob = async (practitionerId: string) => {
+      const id = parseUserId(practitionerId);
+      if (id !== null) {
+        await api.testApp.app.get(PractitionerDepartureJob).run(id);
+      }
+    };
+
+    it('refunds every session still to come, paid or not, and leaves past ones alone', async () => {
+      const { client, practitioner, path, booking } = await confirmed();
+      const { userId } = practitioner.identity;
+      const held = (await book(client, practitioner, api.indianTime(6, 9))).body as ClientBooking;
+      const past = (await book(client, practitioner, api.indianTime(7, 9))).body as ClientBooking;
+      await fixtures.confirmBooking(past.id);
+      await fixtures.shiftBooking(past.id, new Date(Date.now() - 2 * HOUR_MS));
+
+      await revoke(userId);
+      expect(await fixtures.countJobs('bookings.cancel-for-practitioner', userId)).toBe(1);
+      await runJob(userId);
+      await runJob(userId);
+      expect((await call('get', path, client.token)).body).toMatchObject({
+        status: 'cancelled',
+        cancelledBy: 'admin',
+        refundMinor: SERVICE.priceMinor,
+      });
+      expect(await fixtures.countJobs('bookings.refund', booking.id)).toBe(1);
+      expect(await fixtures.bookingStatus(held.id)).toBe('cancelled');
+      expect(await fixtures.bookingStatus(past.id)).toBe('confirmed');
+      expect((await book(client, practitioner, api.indianTime(8, 9))).status).toBe(404);
+    });
+
+    it('does nothing if the role was given back before the job ran', async () => {
+      const { practitioner, booking } = await confirmed();
+      const { path, admin } = await revoke(practitioner.identity.userId);
+      await call('put', path, admin.token);
+      await runJob(practitioner.identity.userId);
+      expect(await fixtures.bookingStatus(booking.id)).toBe('confirmed');
     });
   });
 

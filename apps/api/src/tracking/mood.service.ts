@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { CalendarDate, UserId } from '@spiritualhealing/domain';
+import type { CalendarDate } from '@spiritualhealing/domain';
 import {
   moodCheckinSchema,
   moodEntryListSchema,
@@ -28,7 +28,9 @@ export class MoodService {
         date: entryDate,
         ...(await this.content.open(
           'mood_checkins',
-          recordIdOf(auth.userId, entryDate),
+          auth.userId,
+          // Check-ins have no ID of their own: there is one per person per day.
+          entryDate,
           content,
           moodCheckinSchema,
         )),
@@ -41,7 +43,7 @@ export class MoodService {
   async save(auth: AuthContext, date: CalendarDate, checkin: MoodCheckin): Promise<MoodEntry> {
     const { userId } = auth;
     await this.content.requireNotFuture(userId, date);
-    const sealed = await this.content.seal('mood_checkins', recordIdOf(userId, date), checkin);
+    const sealed = await this.content.seal('mood_checkins', userId, date, checkin);
     await this.tracking.saveMood(userId, date, sealed);
     return moodEntrySchema.parse({ date, ...checkin });
   }
@@ -51,9 +53,4 @@ export class MoodService {
       throw new NotFoundError('No check-in on that day');
     }
   }
-}
-
-/** The table has no ID of its own: a check-in is identified by its owner and its day. */
-function recordIdOf(userId: UserId, date: CalendarDate): string {
-  return `${userId}/${date}`;
 }

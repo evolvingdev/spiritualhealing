@@ -1,11 +1,13 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
   findReceivedPayment,
+  isReturned,
   parsePaymentId,
   type PaymentId,
   type ProviderPayment,
 } from '@spiritualhealing/domain';
 import { z } from 'zod';
+import { queueNotification, queueReminders } from '../bookings/booking-notification.job.js';
 import { bookingRefundJob } from '../bookings/booking-refund.job.js';
 import { BookingsRepository } from '../bookings/bookings.repository.js';
 import { CLOCK, type Clock } from '../common/time/clock.js';
@@ -60,7 +62,7 @@ export class PaymentSyncService implements OnModuleInit {
       await this.refunds.refundBooking(payment.bookingId);
       return;
     }
-    if (payment.status !== 'created') {
+    if (payment.status === 'refunded') {
       return;
     }
     const attempts = await this.provider.listOrderPayments(payment.providerOrderId);
@@ -70,7 +72,12 @@ export class PaymentSyncService implements OnModuleInit {
       currency: payment.currency,
     });
     if (received !== null) {
-      await this.recordReceived(payment, received);
+      if (payment.status === 'created') {
+        await this.recordReceived(payment, received);
+      }
+      if (isReturned(received)) {
+        await this.refunds.recordOutsideRefund(payment.bookingId);
+      }
     } else if (attempts.some(({ status }) => status === 'authorized')) {
       // Razorpay returns uncaptured money after a few days: automatic capture must be switched on.
       this.logger.warn(
@@ -81,7 +88,7 @@ export class PaymentSyncService implements OnModuleInit {
   }
 
   /**
-   * The booking is confirmed while its slot is still held. Once the slot was released it may
+   * The booking is confirmed while its slot is still held, unless the money has already gone back. Once the slot was released it may
    * belong to someone else, so the money goes back instead.
    */
   private async recordReceived(
@@ -107,9 +114,14 @@ export class PaymentSyncService implements OnModuleInit {
         currency: payment.currency,
         paymentId,
       });
+      if (isReturned(received)) {
+        return;
+      }
       if (booking.status === 'pending_payment') {
         await store.update(bookingId, { status: 'confirmed', confirmedAt: now }, now);
         await this.settlement.schedule(store, bookingId, booking.endsAt);
+        await queueNotification(this.jobs, store, booking, 'confirmed');
+        await queueReminders(this.jobs, store, booking, now);
       } else {
         await this.jobs.enqueue(store.executor, bookingRefundJob, { bookingId });
       }

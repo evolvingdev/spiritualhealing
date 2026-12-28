@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { PAYOUT_BANK_REFERENCE_CONSTRAINT } from '@spiritualhealing/db';
 import { parseUserId } from '@spiritualhealing/domain';
 import {
   earningsResponseSchema,
@@ -12,7 +13,8 @@ import {
   type RecordPayoutRequest,
 } from '@spiritualhealing/shared';
 import type { AuthContext } from '../auth/auth-context.js';
-import { ValidationError } from '../common/errors/app-error.js';
+import { PayoutAlreadyRecordedError, ValidationError } from '../common/errors/app-error.js';
+import { violatesConstraint } from '../database/postgres-error.js';
 import { PayoutsRepository } from './payouts.repository.js';
 
 const CURRENCY = 'INR';
@@ -68,13 +70,19 @@ export class PayoutsService {
     if (practitionerId === null) {
       throw new ValidationError('practitionerId is not a UUID');
     }
-    const { createdAt, ...payout } = await this.payouts.record({
-      practitionerId,
-      details,
-      recordedBy: admin.userId,
-      idempotencyKey,
-      correlationId,
-    });
+    const { createdAt, ...payout } = await this.payouts
+      .record({
+        practitionerId,
+        details,
+        recordedBy: admin.userId,
+        idempotencyKey,
+        correlationId,
+      })
+      .catch((error: unknown) => {
+        throw violatesConstraint(error, PAYOUT_BANK_REFERENCE_CONSTRAINT)
+          ? new PayoutAlreadyRecordedError()
+          : error;
+      });
     return payoutSchema.parse({ ...payout, recordedAt: createdAt.toISOString() });
   }
 }

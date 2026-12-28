@@ -312,6 +312,15 @@ describe('self-tracking (API)', () => {
       }
     });
 
+    it('stays closed even if someone with database access changes its owner', async () => {
+      const [owner, thief] = await Promise.all([tracker(), tracker()]);
+      const { entry } = await fillIn(owner.token);
+      await fixtures.reassignJournalEntry(entry.id, thief.identity.userId);
+      const response = await call('get', `/tracking/journal/${entry.id}`, thief.token);
+      expect(response.status).toBe(500);
+      expect(JSON.stringify(response.body)).not.toMatch(SECRET_WORDS);
+    });
+
     it('answers 404 for another person’s records, changing nothing', async () => {
       const [owner, stranger] = await Promise.all([tracker(), tracker()]);
       const { practice, log, entry } = await fillIn(owner.token);

@@ -3,9 +3,11 @@ import { practitionerProfiles, userRoles, type Database } from '@spiritualhealin
 import { isRole, parseUserId, type Role, type UserId } from '@spiritualhealing/domain';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { recordAuditEvent, type AuditEvent } from '../audit/audit-log.js';
+import { practitionerDepartureJob } from '../bookings/practitioner-departure.job.js';
 import { NotFoundError } from '../common/errors/app-error.js';
 import { DATABASE } from '../database/database.module.js';
 import { PostgresErrorCode, readPostgresCode } from '../database/postgres-error.js';
+import { JobQueue } from '../infrastructure/jobs/job-queue.js';
 
 export type AdminRoleChange = Omit<AuditEvent, 'action' | 'details' | 'targetUserId'> & {
   readonly targetUserId: UserId;
@@ -14,7 +16,10 @@ export type AdminRoleChange = Omit<AuditEvent, 'action' | 'details' | 'targetUse
 
 @Injectable()
 export class AdminUsersRepository {
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(JobQueue) private readonly jobs: JobQueue,
+  ) {}
 
   /** Through the SECURITY DEFINER function: the runtime role never reads `auth.users` itself. */
   async findUserIdByEmail(email: string): Promise<UserId | null> {
@@ -65,7 +70,8 @@ export class AdminUsersRepository {
 
   /**
    * Idempotent: revoking a role the user (or a non-existent user) lacks changes nothing. A former
-   * practitioner's profile goes back to draft, so granting the role again does not republish it.
+   * practitioner's profile goes back to draft, so granting the role again does not republish it, and
+   * the sessions they can no longer hold are cancelled with full refunds.
    */
   async revokeRole({
     role,
@@ -84,6 +90,7 @@ export class AdminUsersRepository {
             .update(practitionerProfiles)
             .set({ status: 'draft' })
             .where(eq(practitionerProfiles.userId, targetUserId));
+          await this.jobs.enqueue(tx, practitionerDepartureJob, { practitionerId: targetUserId });
         }
         await recordAuditEvent(tx, {
           action: 'admin.role_revoked',

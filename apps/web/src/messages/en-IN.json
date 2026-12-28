@@ -44,6 +44,8 @@
     "payment_verification_failed": "We could not verify that payment. If money left your account, it will be matched or returned automatically.",
     "payout_exceeds_due": "That is more than the practitioner is owed.",
     "consent_required": "This needs consent first. You can give or withdraw it at any time in your account.",
+    "account_deletion_blocked": "Your account still has something open: an upcoming booking, a refund on its way, earnings to be paid out, or an administrator role. Please settle that first, then try again.",
+    "payout_already_recorded": "That bank transfer has already been recorded.",
     "validation_error": "Please check the highlighted fields.",
     "forbidden": "You do not have permission to do this.",
     "not_found": "We could not find what you were looking for.",

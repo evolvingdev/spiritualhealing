@@ -63,6 +63,10 @@ const envSchema = z
           'must be 32 bytes in base64',
         ),
     ),
+    EMAIL_FROM: optionalSetting(z.email()),
+    EMAIL_SES_REGION: optionalSetting(z.string().regex(/^[a-z]{2}-[a-z]+-\d$/)),
+    EMAIL_MAILPIT_URL: optionalSetting(z.url({ protocol: /^http$/ })),
+    WEB_BASE_URL: optionalSetting(z.url({ protocol: /^https?$/ })),
     JOBS_WORKER_ENABLED: z.stringbool().default(true),
     JOBS_DATABASE_POOL_MAX: z.coerce
       .number()
@@ -78,6 +82,18 @@ const envSchema = z
         code: 'custom',
         path: ['SUPABASE_URL'],
         message: 'must use https in production',
+      });
+    }
+    // Both database drivers connect without TLS unless told to, and `require` skips the check of
+    // who is at the other end.
+    if (
+      env.NODE_ENV === 'production' &&
+      new URL(env.DATABASE_URL).searchParams.get('sslmode') !== 'verify-full'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message: 'must have sslmode=verify-full in production',
       });
     }
     if (env.NODE_ENV === 'production' && env.FIELD_ENCRYPTION_KMS_KEY_ARN === undefined) {
@@ -97,6 +113,27 @@ const envSchema = z
         path: ['FIELD_ENCRYPTION_LOCAL_KEY'],
         message: 'is for local use only, without a KMS key',
       });
+    }
+    if (env.NODE_ENV === 'production') {
+      for (const name of ['EMAIL_FROM', 'EMAIL_SES_REGION', 'WEB_BASE_URL'] as const) {
+        if (env[name] === undefined) {
+          context.addIssue({ code: 'custom', path: [name], message: 'is required in production' });
+        }
+      }
+      if (env.EMAIL_MAILPIT_URL !== undefined) {
+        context.addIssue({
+          code: 'custom',
+          path: ['EMAIL_MAILPIT_URL'],
+          message: 'is for local use only',
+        });
+      }
+      if (env.WEB_BASE_URL?.startsWith('https://') === false) {
+        context.addIssue({
+          code: 'custom',
+          path: ['WEB_BASE_URL'],
+          message: 'must use https in production',
+        });
+      }
     }
     // All or none: half-configured payments would fail only once someone tries to pay.
     const missing = PAYMENT_VARIABLES.filter((name) => env[name] === undefined);
@@ -141,6 +178,16 @@ export type EncryptionConfig =
   | { readonly kind: 'kms'; readonly keyArn: string; readonly region: string }
   | { readonly kind: 'local'; readonly key: Buffer };
 
+/** Amazon SES in production; the local stack's Mailpit in development. */
+export type EmailConfig = {
+  readonly from: string;
+  /** The web app's public origin, for links. */
+  readonly webBaseUrl: string;
+} & (
+  | { readonly kind: 'ses'; readonly region: string }
+  | { readonly kind: 'mailpit'; readonly url: string }
+);
+
 export interface JobsConfig {
   /** When false the instance still queues jobs, but leaves running them to other instances. */
   readonly isWorkerEnabled: boolean;
@@ -158,6 +205,8 @@ export interface AppConfig {
   readonly payments: PaymentsConfig | null;
   /** Null when not set up, which only development and tests allow: sensitive fields are then off. */
   readonly encryption: EncryptionConfig | null;
+  /** Null when not set up, which only development and tests allow: no emails are sent. */
+  readonly email: EmailConfig | null;
   readonly supabase: SupabaseConfig;
   readonly trustProxyHops: number;
 }
@@ -191,6 +240,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): A
     },
     payments: toPaymentsConfig(parsed),
     encryption: toEncryptionConfig(parsed),
+    email: toEmailConfig(parsed),
     supabase: {
       authUrl,
       issuer: authUrl,
@@ -232,4 +282,19 @@ function toEncryptionConfig({
     return { kind: 'kms', keyArn, region };
   }
   return localKey === undefined ? null : { kind: 'local', key: Buffer.from(localKey, 'base64') };
+}
+
+function toEmailConfig({
+  EMAIL_FROM: from,
+  EMAIL_SES_REGION: region,
+  EMAIL_MAILPIT_URL: url,
+  WEB_BASE_URL: webBaseUrl,
+}: z.infer<typeof envSchema>): EmailConfig | null {
+  if (from === undefined || webBaseUrl === undefined) {
+    return null;
+  }
+  if (region !== undefined) {
+    return { kind: 'ses', region, from, webBaseUrl };
+  }
+  return url === undefined ? null : { kind: 'mailpit', url, from, webBaseUrl };
 }

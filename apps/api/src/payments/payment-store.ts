@@ -1,4 +1,5 @@
 import {
+  bookings,
   ledgerEntries,
   payments,
   paymentWebhookEvents,
@@ -12,7 +13,7 @@ import {
   type BookingId,
   type PaymentId,
 } from '@spiritualhealing/domain';
-import { and, asc, eq, gt, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, notExists, or, sql } from 'drizzle-orm';
 import type { BookingRecord } from '../bookings/booking-store.js';
 
 type StoredPayment = typeof payments.$inferSelect;
@@ -185,14 +186,53 @@ export class PaymentStore {
     return rows.flatMap((row) => toRecord(row) ?? []);
   }
 
-  async listAwaitingRefund(limit: number): Promise<PaymentRecord[]> {
+  /** Money that is owed back, whether or not returning it was ever started. */
+  async listRefundsOwed(limit: number): Promise<BookingId[]> {
     const rows = await this.executor
-      .select()
+      .select({ bookingId: payments.bookingId })
       .from(payments)
-      .where(eq(payments.status, 'refund_pending'))
+      .innerJoin(bookings, eq(bookings.id, payments.bookingId))
+      .where(
+        or(
+          eq(payments.status, 'refund_pending'),
+          and(
+            eq(payments.status, 'captured'),
+            inArray(bookings.status, ['cancelled', 'expired']),
+            or(isNull(bookings.confirmedAt), gt(bookings.refundMinor, 0)),
+          ),
+        ),
+      )
       .orderBy(asc(payments.createdAt))
       .limit(limit);
-    return rows.flatMap((row) => toRecord(row) ?? []);
+    return rows.flatMap(({ bookingId }) => parseBookingId(bookingId) ?? []);
+  }
+
+  /** Sessions that ended before `endedBefore`, whose practitioner has still not been credited. */
+  async listUnsettled(endedBefore: Date, limit: number): Promise<BookingId[]> {
+    const earning = this.executor
+      .select({ one: sql`1` })
+      .from(ledgerEntries)
+      .where(eq(ledgerEntries.bookingId, bookings.id));
+    const rows = await this.executor
+      .select({ id: bookings.id })
+      .from(bookings)
+      .innerJoin(payments, eq(payments.bookingId, bookings.id))
+      .where(
+        and(
+          eq(payments.status, 'captured'),
+          isNotNull(bookings.confirmedAt),
+          isNotNull(bookings.practitionerId),
+          or(
+            eq(bookings.status, 'confirmed'),
+            and(eq(bookings.status, 'cancelled'), eq(bookings.refundMinor, 0)),
+          ),
+          lt(bookings.endsAt, endedBefore),
+          notExists(earning),
+        ),
+      )
+      .orderBy(asc(bookings.endsAt))
+      .limit(limit);
+    return rows.flatMap(({ id }) => parseBookingId(id) ?? []);
   }
 }
 

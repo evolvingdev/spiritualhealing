@@ -28,8 +28,8 @@ import { SessionRecordsRepository, type EncryptedRecord } from './session-record
 
 type RecordTable = 'session_intakes' | 'session_notes';
 
-/** A booking whose practitioner may use its records, and whose client still exists. */
-interface PractitionerSession {
+/** A booking whose records the caller may use, and whose client still exists. */
+interface RecordedBooking {
   readonly bookingId: BookingId;
   readonly clientId: UserId;
 }
@@ -56,7 +56,8 @@ export class SessionRecordsService implements OnModuleInit {
 
   async getOwnIntake(auth: AuthContext, bookingId: BookingId): Promise<SessionRecord> {
     await this.requireClientBooking(auth, bookingId);
-    return this.open('session_intakes', bookingId, await this.records.findIntake(bookingId));
+    const intake = await this.records.findIntake(bookingId);
+    return this.open('session_intakes', { bookingId, clientId: auth.userId }, intake);
   }
 
   async saveOwnIntake(
@@ -69,7 +70,8 @@ export class SessionRecordsService implements OnModuleInit {
     if (!canWriteIntake({ status: currentStatus(booking, now), endsAt: booking.endsAt }, now)) {
       throw new InvalidBookingStateError('The intake is closed for this booking');
     }
-    const encrypted = await this.cipher.encrypt(locate('session_intakes', bookingId), content);
+    const session = { bookingId, clientId: auth.userId };
+    const encrypted = await this.cipher.encrypt(locate('session_intakes', session), content);
     await this.records.saveIntake(bookingId, auth.userId, encrypted);
     return this.getOwnIntake(auth, bookingId);
   }
@@ -84,7 +86,7 @@ export class SessionRecordsService implements OnModuleInit {
     await this.records.recordAccess(
       accessBy(auth, session, 'practitioner.intake_viewed', correlationId),
     );
-    return this.open('session_intakes', bookingId, intake);
+    return this.open('session_intakes', session, intake);
   }
 
   async getNotes(
@@ -97,7 +99,7 @@ export class SessionRecordsService implements OnModuleInit {
     await this.records.recordAccess(
       accessBy(auth, session, 'practitioner.notes_viewed', correlationId),
     );
-    return this.open('session_notes', bookingId, notes);
+    return this.open('session_notes', session, notes);
   }
 
   async saveNotes(
@@ -107,7 +109,7 @@ export class SessionRecordsService implements OnModuleInit {
     correlationId: string,
   ): Promise<SessionRecord> {
     const session = await this.requirePractitionerSession(auth, bookingId);
-    const encrypted = await this.cipher.encrypt(locate('session_notes', bookingId), content);
+    const encrypted = await this.cipher.encrypt(locate('session_notes', session), content);
     await this.records.saveNotes(
       bookingId,
       session.clientId,
@@ -115,19 +117,19 @@ export class SessionRecordsService implements OnModuleInit {
       encrypted,
       accessBy(auth, session, 'practitioner.notes_saved', correlationId),
     );
-    return this.open('session_notes', bookingId, await this.records.findNotes(bookingId));
+    return this.open('session_notes', session, await this.records.findNotes(bookingId));
   }
 
   private async open(
     table: RecordTable,
-    bookingId: BookingId,
+    session: RecordedBooking,
     record: EncryptedRecord | null,
   ): Promise<SessionRecord> {
     return sessionRecordSchema.parse(
       record === null
         ? { content: null, updatedAt: null }
         : {
-            content: await this.cipher.decrypt(locate(table, bookingId), record.content),
+            content: await this.cipher.decrypt(locate(table, session), record.content),
             updatedAt: record.updatedAt.toISOString(),
           },
     );
@@ -151,7 +153,7 @@ export class SessionRecordsService implements OnModuleInit {
   private async requirePractitionerSession(
     auth: AuthContext,
     bookingId: BookingId,
-  ): Promise<PractitionerSession> {
+  ): Promise<RecordedBooking> {
     const booking = await this.bookings.reads.find(
       { kind: 'practitioner', practitionerId: auth.userId },
       bookingId,
@@ -167,13 +169,14 @@ export class SessionRecordsService implements OnModuleInit {
   }
 }
 
-function locate(table: RecordTable, bookingId: BookingId): FieldLocation {
-  return { table, column: 'content', recordId: bookingId };
+/** Notes belong to the practitioner but are about the client, so both kinds are bound to the client. */
+function locate(table: RecordTable, { bookingId, clientId }: RecordedBooking): FieldLocation {
+  return { table, column: 'content', recordId: bookingId, ownerId: clientId };
 }
 
 function accessBy(
   auth: AuthContext,
-  { bookingId, clientId }: PractitionerSession,
+  { bookingId, clientId }: RecordedBooking,
   action: AuditAction,
   correlationId: string,
 ): AuditEvent {

@@ -16,6 +16,8 @@ export class FakePaymentProvider implements PaymentProvider {
   readonly refunds: (NewRefund & ProviderRefund)[] = [];
   /** What new refunds report. Real ones often start as `pending`. */
   refundStatus: ProviderRefund['status'] = 'processed';
+  /** Razorpay's documentation contradicts itself on whether a repeated receipt is refused. */
+  acceptsRepeatedReceipts = false;
   private readonly ordersByReceipt = new Map<string, ProviderOrder>();
   private readonly paymentsByOrder = new Map<string, ProviderPayment[]>();
   private failures = 0;
@@ -38,6 +40,18 @@ export class FakePaymentProvider implements PaymentProvider {
     return payment;
   }
 
+  /** As if someone refunded the payment in Razorpay's own dashboard. */
+  refundOutside(paymentId: string): void {
+    for (const [orderId, payments] of this.paymentsByOrder) {
+      this.paymentsByOrder.set(
+        orderId,
+        payments.map((payment) =>
+          payment.id === paymentId ? { ...payment, status: 'refunded' } : payment,
+        ),
+      );
+    }
+  }
+
   settleRefunds(): void {
     this.refunds.splice(
       0,
@@ -52,7 +66,8 @@ export class FakePaymentProvider implements PaymentProvider {
 
   openOrder({ receipt, amountMinor, currency }: NewOrder): Promise<ProviderOrder> {
     return this.answer(() => {
-      const order = this.ordersByReceipt.get(receipt) ?? {
+      const existing = this.acceptsRepeatedReceipts ? undefined : this.ordersByReceipt.get(receipt);
+      const order = existing ?? {
         id: newId('order'),
         amountMinor,
         currency,

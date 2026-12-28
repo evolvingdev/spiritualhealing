@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { parseBookingId, refundOwed, type BookingId } from '@spiritualhealing/domain';
+import { queueNotification } from '../bookings/booking-notification.job.js';
 import { bookingRefundJob } from '../bookings/booking-refund.job.js';
 import { BookingsRepository } from '../bookings/bookings.repository.js';
 import { CLOCK, type Clock } from '../common/time/clock.js';
@@ -58,6 +59,64 @@ export class RefundsService implements OnModuleInit {
     await this.recordResult(open, result);
   }
 
+  /**
+   * Someone returned the whole payment in Razorpay's dashboard. Our records follow: the refund is
+   * entered as done, and a booking that still stands is cancelled, so nobody is paid from money
+   * the client already has back.
+   */
+  async recordOutsideRefund(bookingId: BookingId): Promise<void> {
+    await this.bookings.inTransaction(async (store) => {
+      const payments = new PaymentStore(store.executor);
+      const booking = await store.lock({ kind: 'everyone' }, bookingId);
+      const payment = await payments.lockForBooking(bookingId);
+      if (booking === null || payment?.status !== 'captured') {
+        return;
+      }
+      const now = this.clock.now();
+      if (booking.status === 'confirmed') {
+        await store.update(
+          bookingId,
+          {
+            status: 'cancelled',
+            cancelledAt: now,
+            cancelledBy: 'admin',
+            refundMinor: payment.amountMinor,
+          },
+          now,
+        );
+        await queueNotification(this.jobs, store, booking, 'cancelled');
+      } else if (booking.status === 'completed') {
+        this.logger.error(
+          { event: 'payments.refunded_after_settlement', bookingId },
+          'A payment was refunded after the practitioner was credited; an admin has to settle it',
+        );
+      }
+      const refund = await payments.openRefund(payment, payment.amountMinor);
+      await this.markProcessed(payments, payment, refund, null, now);
+    });
+  }
+
+  private async markProcessed(
+    payments: PaymentStore,
+    payment: PaymentRecord,
+    refund: RefundRecord,
+    providerRefundId: string | null,
+    now: Date,
+  ): Promise<void> {
+    await payments.updateRefund(
+      refund.id,
+      { status: 'processed', providerRefundId, processedAt: now },
+      now,
+    );
+    await payments.update(payment.id, { status: 'refunded' }, now);
+    await payments.addLedgerEntry({
+      kind: 'refund',
+      amountMinor: refund.amountMinor,
+      currency: refund.currency,
+      refundId: refund.id,
+    });
+  }
+
   private async openRefund(bookingId: BookingId): Promise<OpenRefund | null> {
     return this.bookings.inTransaction(async (store) => {
       const payments = new PaymentStore(store.executor);
@@ -95,17 +154,9 @@ export class RefundsService implements OnModuleInit {
       }
       switch (status) {
         case 'processed':
-          await payments.updateRefund(
-            refund.id,
-            { status: 'processed', providerRefundId, processedAt: now },
-            now,
-          );
-          await payments.update(payment.id, { status: 'refunded' }, now);
-          await payments.addLedgerEntry({
-            kind: 'refund',
-            amountMinor: refund.amountMinor,
-            currency: refund.currency,
-            refundId: refund.id,
+          await this.markProcessed(payments, payment, refund, providerRefundId, now);
+          await queueNotification(this.jobs, store, { id: payment.bookingId }, 'refund_processed', {
+            recipients: ['client'],
           });
           return;
         case 'failed':

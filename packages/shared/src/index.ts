@@ -191,3 +191,12 @@ export {
   type SavePracticeRequest,
   type TrackingPageQuery,
 } from './tracking/tracking.schema.js';
+export {
+  EXPORT_SECTIONS,
+  exportPageQuerySchema,
+  exportPageSchema,
+  exportSectionSchema,
+  type ExportPage,
+  type ExportPageQuery,
+  type ExportSection,
+} from './privacy/data-export.schema.js';

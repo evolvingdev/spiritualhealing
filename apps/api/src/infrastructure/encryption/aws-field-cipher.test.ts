@@ -16,7 +16,12 @@ const cipherWith = (settings: Record<string, string>) =>
   );
 const newKey = () => ({ FIELD_ENCRYPTION_LOCAL_KEY: randomBytes(32).toString('base64') });
 
-const LOCATION = { table: 'journal_entries', column: 'content', recordId: 'record-1' };
+const LOCATION = {
+  table: 'journal_entries',
+  column: 'content',
+  recordId: 'record-1',
+  ownerId: 'person-1',
+};
 const TEXT = 'आज मन शांत था — private 🙏';
 
 describe('AwsFieldCipher', () => {
@@ -38,6 +43,7 @@ describe('AwsFieldCipher', () => {
 
   it.each([
     ['record', { recordId: 'record-2' }],
+    ['owner', { ownerId: 'person-2' }],
     ['column', { column: 'title' }],
     ['table', { table: 'mood_checkins' }],
   ])('refuses ciphertext moved to another %s', async (name, change) => {

@@ -255,6 +255,78 @@ export class IdentityFixtures {
     `;
   }
 
+  async userExists(userId: string): Promise<boolean> {
+    const rows = await this.sql`select 1 from auth.users where id = ${userId}`;
+    return rows.length > 0;
+  }
+
+  /** Every table and column in `app` that still mentions this ID. */
+  async findReferences(userId: string): Promise<string[]> {
+    const columns = await this.sql<{ table_name: string; column_name: string }[]>`
+      select table_name, column_name from information_schema.columns
+      where table_schema = 'app' and data_type = 'uuid'
+    `;
+    const found: string[] = [];
+    for (const { table_name: table, column_name: column } of columns) {
+      const rows = await this.sql`
+        select 1 from ${this.sql(`app.${table}`)} where ${this.sql(column)} = ${userId} limit 1
+      `;
+      if (rows.length > 0) {
+        found.push(`${table}.${column}`);
+      }
+    }
+    const mentions = await this.sql`
+      select 1 from app.audit_events where details::text like ${`%${userId}%`} limit 1
+    `;
+    return mentions.length > 0 ? [...found, 'audit_events.details'] : found;
+  }
+
+  async actionsWithCorrelationId(correlationId: string): Promise<AuditEventRow[]> {
+    return this.sql<AuditEventRow[]>`
+      select action, actor_user_id, target_user_id, correlation_id, details
+      from app.audit_events where correlation_id = ${correlationId} order by id
+    `;
+  }
+
+  /** As if everything about this booking had happened `days` earlier. */
+  async ageRecords(bookingId: string, days: number): Promise<void> {
+    await this.sql`
+      update app.bookings set created_at = created_at - make_interval(days => ${days}::int)
+      where id = ${bookingId}
+    `;
+    await this.sql`
+      update app.notification_deliveries set sent_at = sent_at - make_interval(days => ${days}::int)
+      where booking_id = ${bookingId}
+    `;
+  }
+
+  async bookingClient(bookingId: string): Promise<string | null | undefined> {
+    const rows = await this.sql<{ client_id: string | null }[]>`
+      select client_id from app.bookings where id = ${bookingId}
+    `;
+    return rows[0]?.client_id;
+  }
+
+  async countDeliveries(bookingId: string): Promise<number> {
+    const rows = await this.sql<{ total: number }[]>`
+      select count(*)::int as total from app.notification_deliveries where booking_id = ${bookingId}
+    `;
+    return rows[0]?.total ?? 0;
+  }
+
+  /** As someone with write access to the database could, to read an entry through the API. */
+  async reassignJournalEntry(entryId: string, userId: string): Promise<void> {
+    await this.sql`update app.journal_entries set user_id = ${userId} where id = ${entryId}`;
+  }
+
+  async revokeRawRole(userId: string, role: string): Promise<void> {
+    await this.sql`delete from app.user_roles where user_id = ${userId} and role = ${role}`;
+  }
+
+  async withdrawPolicyAcceptance(userId: string): Promise<void> {
+    await this.sql`delete from app.policy_acceptances where user_id = ${userId}`;
+  }
+
   /** As if the API had last seen the session at `at`. */
   async recordActivity(sessionId: string, at: Date): Promise<void> {
     await this.sql`

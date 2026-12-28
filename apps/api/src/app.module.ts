@@ -19,12 +19,15 @@ import { AppConfigModule } from './config/app-config.module.js';
 import { ConsentsModule } from './consents/consents.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { EmailModule } from './infrastructure/email/email.module.js';
 import { EncryptionModule } from './infrastructure/encryption/encryption.module.js';
 import { JobsModule } from './infrastructure/jobs/jobs.module.js';
 import { RazorpayModule } from './infrastructure/razorpay/razorpay.module.js';
 import { SupabaseAuthModule } from './infrastructure/supabase-auth/supabase-auth.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
 import { PractitionersModule } from './practitioners/practitioners.module.js';
+import { PrivacyModule } from './privacy/privacy.module.js';
 import { SessionRecordsModule } from './session-records/session-records.module.js';
 import { TrackingModule } from './tracking/tracking.module.js';
 
@@ -53,15 +56,18 @@ export class AppModule {
         SupabaseAuthModule,
         RazorpayModule,
         EncryptionModule,
+        EmailModule,
         AuthModule,
         AccountsModule,
         AdminModule,
         PractitionersModule,
         BookingsModule,
         PaymentsModule,
+        NotificationsModule,
         ConsentsModule,
         SessionRecordsModule,
         TrackingModule,
+        PrivacyModule,
         HealthModule,
       ],
       providers: [

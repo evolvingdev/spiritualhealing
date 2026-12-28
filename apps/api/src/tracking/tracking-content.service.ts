@@ -20,17 +20,24 @@ export class TrackingContentService {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  seal(table: TrackingTable, recordId: string, content: object): Promise<Buffer> {
-    return this.cipher.encrypt({ table, column: 'content', recordId }, JSON.stringify(content));
+  seal(table: TrackingTable, ownerId: UserId, recordId: string, content: object): Promise<Buffer> {
+    return this.cipher.encrypt(
+      { table, column: 'content', recordId, ownerId },
+      JSON.stringify(content),
+    );
   }
 
   async open<Content>(
     table: TrackingTable,
+    ownerId: UserId,
     recordId: string,
     content: Buffer,
     schema: z.ZodType<Content>,
   ): Promise<Content> {
-    const text = await this.cipher.decrypt({ table, column: 'content', recordId }, content);
+    const text = await this.cipher.decrypt(
+      { table, column: 'content', recordId, ownerId },
+      content,
+    );
     return schema.parse(JSON.parse(text));
   }
 

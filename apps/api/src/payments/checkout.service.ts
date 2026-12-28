@@ -130,7 +130,7 @@ export class CheckoutService {
     if (order.amountMinor !== amountMinor || order.currency !== currency) {
       throw new Error('The Razorpay order does not match our payment');
     }
-    await this.bookings.inTransaction(async (store) => {
+    const isAttached = await this.bookings.inTransaction(async (store) => {
       const isNew = await new PaymentStore(store.executor).attachOrder(
         paymentId,
         order.id,
@@ -140,8 +140,17 @@ export class CheckoutService {
         const startAfter = new Date(holdExpiresAt.getTime() - FINAL_CHECK_BEFORE_HOLD_ENDS_MS);
         await this.jobs.enqueue(store.executor, paymentSyncJob, { paymentId }, { startAfter });
       }
+      return isNew;
     });
-    return order.id;
+    if (isAttached) {
+      return order.id;
+    }
+    // Another request attached its order first. Only that one is tracked, so only it may be paid.
+    const orderId = (await this.reads().find(paymentId))?.providerOrderId ?? null;
+    if (orderId === null) {
+      throw new Error('A payment lost its Razorpay order');
+    }
+    return orderId;
   }
 
   private async requireBooking(auth: AuthContext, bookingId: BookingId): Promise<BookingDetails> {

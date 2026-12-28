@@ -21,6 +21,7 @@ import { TrackingRepository } from './tracking.repository.js';
     PracticesService,
     JournalService,
   ],
+  exports: [TrackingContentService],
 })
 export class TrackingModule implements OnModuleInit {
   constructor(

@@ -27,7 +27,7 @@ export class JournalService {
     const page = found.slice(0, limit);
     const last = page.at(-1);
     return journalEntryListSchema.parse({
-      items: await Promise.all(page.map((record) => this.open(record))),
+      items: await Promise.all(page.map((record) => this.open(auth, record))),
       nextCursor:
         found.length > limit && last !== undefined
           ? encodeDateCursor({ date: last.entryDate, id: last.id })
@@ -40,13 +40,13 @@ export class JournalService {
     if (record === null) {
       throw new NotFoundError('No such journal entry for this user');
     }
-    return this.open(record);
+    return this.open(auth, record);
   }
 
   async create(auth: AuthContext, { date, entry }: SaveJournalEntryRequest): Promise<JournalEntry> {
     await this.content.requireNotFuture(auth.userId, date);
     const id = randomUUID();
-    const content = await this.content.seal('journal_entries', id, entry);
+    const content = await this.content.seal('journal_entries', auth.userId, id, entry);
     await this.tracking.createJournalEntry(auth.userId, { id, entryDate: date, content });
     return this.get(auth, id);
   }
@@ -57,7 +57,7 @@ export class JournalService {
     { date, entry }: SaveJournalEntryRequest,
   ): Promise<JournalEntry> {
     await this.content.requireNotFuture(auth.userId, date);
-    const content = await this.content.seal('journal_entries', id, entry);
+    const content = await this.content.seal('journal_entries', auth.userId, id, entry);
     const isUpdated = await this.tracking.updateJournalEntry(auth.userId, {
       id,
       entryDate: date,
@@ -75,11 +75,20 @@ export class JournalService {
     }
   }
 
-  private async open({ id, entryDate, content, updatedAt }: JournalRecord): Promise<JournalEntry> {
+  private async open(
+    auth: AuthContext,
+    { id, entryDate, content, updatedAt }: JournalRecord,
+  ): Promise<JournalEntry> {
     return journalEntrySchema.parse({
       id,
       date: entryDate,
-      entry: await this.content.open('journal_entries', id, content, journalContentSchema),
+      entry: await this.content.open(
+        'journal_entries',
+        auth.userId,
+        id,
+        content,
+        journalContentSchema,
+      ),
       updatedAt: updatedAt.toISOString(),
     });
   }

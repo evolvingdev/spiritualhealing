@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import {
   isEarnedByPractitioner,
   parseBookingId,
@@ -25,6 +25,8 @@ export const settlementJob: JobDefinition<{ readonly bookingId: string }> = {
  */
 @Injectable()
 export class SettlementService implements OnModuleInit {
+  private readonly logger = new Logger(SettlementService.name);
+
   constructor(
     @Inject(BookingsRepository) private readonly bookings: BookingsRepository,
     @Inject(JobQueue) private readonly jobs: JobQueue,
@@ -68,6 +70,14 @@ export class SettlementService implements OnModuleInit {
       }
       if (booking.status === 'confirmed') {
         await store.update(bookingId, { status: 'completed' }, now);
+      }
+      if (booking.practitionerId === null) {
+        // Only possible when an identity was deleted outside the API, which refuses it.
+        this.logger.error(
+          { event: 'payments.earning_without_practitioner', bookingId },
+          'A session was settled for a practitioner whose account no longer exists',
+        );
+        return;
       }
       await payments.addLedgerEntry({
         kind: 'earning',

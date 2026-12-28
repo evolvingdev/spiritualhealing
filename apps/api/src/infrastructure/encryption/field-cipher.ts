@@ -1,8 +1,10 @@
-/** Where a value is stored. Bound to the ciphertext, so it only decrypts in that exact place. */
+/** Where a value is stored, and whose it is. Bound to the ciphertext: it opens nowhere else. */
 export interface FieldLocation {
   readonly table: string;
   readonly column: string;
   readonly recordId: string;
+  /** The person the content is about. A record given to someone else no longer decrypts. */
+  readonly ownerId: string;
 }
 
 /**

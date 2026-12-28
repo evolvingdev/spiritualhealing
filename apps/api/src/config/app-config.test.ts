@@ -3,7 +3,8 @@ import { ConfigError, loadConfig } from './app-config.js';
 
 const VALID_ENV = {
   NODE_ENV: 'production',
-  DATABASE_URL: 'postgres://app_runtime:not-a-real-secret@db.example.test:6543/postgres',
+  DATABASE_URL:
+    'postgres://app_runtime:not-a-real-secret@db.example.test:6543/postgres?sslmode=verify-full',
   SUPABASE_URL: 'https://project-ref.supabase.co/',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example-key',
   RAZORPAY_KEY_ID: 'rzp_live_example',
@@ -12,6 +13,9 @@ const VALID_ENV = {
   PLATFORM_COMMISSION_PERCENT: '12.5',
   FIELD_ENCRYPTION_KMS_KEY_ARN:
     'arn:aws:kms:ap-south-1:123456789012:key/3f2b8c1e-7d4a-4b6e-9c1f-2a5d8e7b9c01',
+  EMAIL_FROM: 'hello@spiriteal.example',
+  EMAIL_SES_REGION: 'ap-south-1',
+  WEB_BASE_URL: 'https://app.spiriteal.example',
 };
 const LOCAL_KEY = Buffer.alloc(32, 7).toString('base64');
 
@@ -63,7 +67,18 @@ describe('loadConfig', () => {
   });
 
   it.each([
+    [
+      'an unencrypted database connection in production',
+      { DATABASE_URL: 'postgres://app_runtime:x@db.example.test:6543/postgres' },
+    ],
+    [
+      'a database connection that is encrypted but not verified',
+      { DATABASE_URL: 'postgres://app_runtime:x@db.example.test:6543/postgres?sslmode=require' },
+    ],
     ['a test key in production', { RAZORPAY_KEY_ID: 'rzp_test_example' }],
+    ['production without email', { EMAIL_SES_REGION: '' }],
+    ['the local mail catcher in production', { EMAIL_MAILPIT_URL: 'http://127.0.0.1:55324' }],
+    ['plain http links in production', { WEB_BASE_URL: 'http://app.spiriteal.example' }],
     ['production without KMS', { FIELD_ENCRYPTION_KMS_KEY_ARN: '' }],
     ['a local encryption key in production', { FIELD_ENCRYPTION_LOCAL_KEY: LOCAL_KEY }],
     ['something that is not a KMS key', { FIELD_ENCRYPTION_KMS_KEY_ARN: 'alias/spiriteal' }],
@@ -92,6 +107,19 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...development, FIELD_ENCRYPTION_LOCAL_KEY: tooShort })).toThrow(
       /FIELD_ENCRYPTION_LOCAL_KEY: must be 32 bytes/,
     );
+  });
+
+  it('sends email through SES, or the local mail catcher outside production', () => {
+    expect(loadConfig(VALID_ENV).email).toEqual({
+      kind: 'ses',
+      region: 'ap-south-1',
+      from: 'hello@spiriteal.example',
+      webBaseUrl: 'https://app.spiriteal.example',
+    });
+    const development = { ...VALID_ENV, NODE_ENV: 'development', EMAIL_SES_REGION: '' };
+    expect(loadConfig(development).email).toBeNull();
+    const mailpit = { ...development, EMAIL_MAILPIT_URL: 'http://127.0.0.1:55324' };
+    expect(loadConfig(mailpit).email).toMatchObject({ kind: 'mailpit' });
   });
 
   it('fails fast and names every missing variable', () => {

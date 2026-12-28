@@ -19,6 +19,8 @@ export const errorCodeSchema = z.enum([
   'idempotency_key_reused',
   'payment_verification_failed',
   'payout_exceeds_due',
+  'payout_already_recorded',
+  'account_deletion_blocked',
   'not_found',
   'payload_too_large',
   'rate_limited',

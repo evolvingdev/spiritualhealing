@@ -8,6 +8,7 @@ import { BookingsRepository } from './bookings.repository.js';
 import { ClientBookingsController } from './client-bookings.controller.js';
 import { ClientBookingsService } from './client-bookings.service.js';
 import { HoldExpiryJob } from './hold-expiry.job.js';
+import { PractitionerDepartureJob } from './practitioner-departure.job.js';
 import { PractitionerBookingsController } from './practitioner-bookings.controller.js';
 import { PractitionerBookingsService } from './practitioner-bookings.service.js';
 import { SlotsController } from './slots.controller.js';
@@ -28,6 +29,7 @@ import { SlotsController } from './slots.controller.js';
     PractitionerBookingsService,
     AdminBookingsService,
     HoldExpiryJob,
+    PractitionerDepartureJob,
   ],
   exports: [BookingsRepository, ClientBookingsService],
 })

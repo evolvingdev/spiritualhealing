@@ -60,6 +60,8 @@ const API_ERROR_KEYS: Readonly<Record<ApiErrorCode, ErrorKey>> = {
   idempotency_key_reused: 'idempotency_key_reused',
   payment_verification_failed: 'payment_verification_failed',
   payout_exceeds_due: 'payout_exceeds_due',
+  payout_already_recorded: 'payout_already_recorded',
+  account_deletion_blocked: 'account_deletion_blocked',
   not_found: 'not_found',
   payload_too_large: 'payload_too_large',
   rate_limited: 'rate_limited',
