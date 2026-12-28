@@ -26,6 +26,7 @@ import { SupabaseAuthModule } from './infrastructure/supabase-auth/supabase-auth
 import { PaymentsModule } from './payments/payments.module.js';
 import { PractitionersModule } from './practitioners/practitioners.module.js';
 import { SessionRecordsModule } from './session-records/session-records.module.js';
+import { TrackingModule } from './tracking/tracking.module.js';
 
 /** Per-IP baseline. Stricter, account-keyed limits are added on sensitive write endpoints. */
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -60,6 +61,7 @@ export class AppModule {
         PaymentsModule,
         ConsentsModule,
         SessionRecordsModule,
+        TrackingModule,
         HealthModule,
       ],
       providers: [

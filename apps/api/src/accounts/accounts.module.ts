@@ -9,5 +9,6 @@ import { ProfilesService } from './profiles.service.js';
 @Module({
   controllers: [AccountsController, ProfilesController],
   providers: [AccountsService, AccountsRepository, ProfilesService, ProfilesRepository],
+  exports: [ProfilesRepository],
 })
 export class AccountsModule {}

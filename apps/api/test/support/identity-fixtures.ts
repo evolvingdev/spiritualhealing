@@ -41,7 +41,14 @@ export interface PaymentRow {
 
 export type SensitiveTable = keyof typeof OWNER_COLUMNS;
 
-const OWNER_COLUMNS = { session_intakes: 'client_id', session_notes: 'client_id' } as const;
+const OWNER_COLUMNS = {
+  session_intakes: 'client_id',
+  session_notes: 'client_id',
+  mood_checkins: 'user_id',
+  practices: 'user_id',
+  practice_logs: 'user_id',
+  journal_entries: 'user_id',
+} as const;
 
 /**
  * Arranges synthetic identities directly in the database, as Supabase Auth would, and reads back
