@@ -7,7 +7,10 @@ import { NotFoundError } from '../common/errors/app-error.js';
 import { DATABASE } from '../database/database.module.js';
 import { PostgresErrorCode, readPostgresCode } from '../database/postgres-error.js';
 
-export type AdminRoleChange = Omit<AuditEvent, 'action' | 'details'> & { readonly role: Role };
+export type AdminRoleChange = Omit<AuditEvent, 'action' | 'details' | 'targetUserId'> & {
+  readonly targetUserId: UserId;
+  readonly role: Role;
+};
 
 @Injectable()
 export class AdminUsersRepository {

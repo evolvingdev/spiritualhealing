@@ -1,15 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { practitionerProfiles, type Database } from '@spiritualhealing/db';
+import type { UserId } from '@spiritualhealing/domain';
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { recordAuditEvent, type AuditEvent } from '../audit/audit-log.js';
 import { NotFoundError } from '../common/errors/app-error.js';
 import { CLOCK, type Clock } from '../common/time/clock.js';
 import { DATABASE } from '../database/database.module.js';
 
-export type SuspensionChange = Pick<
-  AuditEvent,
-  'actorUserId' | 'targetUserId' | 'correlationId'
-> & { readonly isSuspended: boolean };
+export type SuspensionChange = Pick<AuditEvent, 'actorUserId' | 'correlationId'> & {
+  readonly targetUserId: UserId;
+  readonly isSuspended: boolean;
+};
 
 @Injectable()
 export class ModerationRepository {

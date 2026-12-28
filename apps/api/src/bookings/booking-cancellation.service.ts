@@ -1,0 +1,56 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  canCancel,
+  refundOnCancellation,
+  type BookingId,
+  type BookingParty,
+} from '@spiritualhealing/domain';
+import { InvalidBookingStateError, NotFoundError } from '../common/errors/app-error.js';
+import { CLOCK, type Clock } from '../common/time/clock.js';
+import type { BookingRecord, BookingScope, BookingStore } from './booking-store.js';
+import { BookingsRepository } from './bookings.repository.js';
+
+/** Cancelling is the same for everyone; only the scope, and who bears the loss, differ. */
+@Injectable()
+export class BookingCancellationService {
+  constructor(
+    @Inject(BookingsRepository) private readonly bookings: BookingsRepository,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  /**
+   * Repeating a cancellation changes nothing. `onCancelled` runs in the same transaction, only
+   * when the booking was actually cancelled by this call.
+   */
+  async cancel(
+    scope: BookingScope,
+    bookingId: BookingId,
+    by: BookingParty,
+    onCancelled?: (store: BookingStore, booking: BookingRecord) => Promise<void>,
+  ): Promise<void> {
+    await this.bookings.inTransaction(async (store) => {
+      const booking = await store.lock(scope, bookingId);
+      if (booking === null) {
+        throw new NotFoundError('No such booking for this caller');
+      }
+      if (booking.status === 'cancelled' && booking.cancelledBy === by) {
+        return;
+      }
+      const now = this.clock.now();
+      if (!canCancel(booking, by, now)) {
+        throw new InvalidBookingStateError(`A ${by} cannot cancel this ${booking.status} booking`);
+      }
+      const cancelled = await store.update(
+        bookingId,
+        {
+          status: 'cancelled',
+          cancelledAt: now,
+          cancelledBy: by,
+          refundMinor: refundOnCancellation(booking, by, now),
+        },
+        now,
+      );
+      await onCancelled?.(store, cancelled);
+    });
+  }
+}

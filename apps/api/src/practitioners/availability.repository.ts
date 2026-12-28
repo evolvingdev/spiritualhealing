@@ -33,6 +33,9 @@ export interface AvailabilityExceptionRecord extends Interval {
   readonly kind: AvailabilityExceptionKind;
 }
 
+/** The database, or a transaction on it. */
+export type QueryExecutor = Pick<Database, 'select'>;
+
 export type NewAvailabilityException = Omit<AvailabilityExceptionRecord, 'id'>;
 
 @Injectable()
@@ -42,8 +45,12 @@ export class AvailabilityRepository {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async findWeeklyHours(practitionerId: UserId): Promise<WeeklyHours[]> {
-    const rows = await this.db
+  /** Pass the open transaction as `executor` to read inside it. */
+  async findWeeklyHours(
+    practitionerId: UserId,
+    executor: QueryExecutor = this.db,
+  ): Promise<WeeklyHours[]> {
+    const rows = await executor
       .select({
         weekday: practitionerWeeklyHours.weekday,
         startMinute: practitionerWeeklyHours.startMinute,
@@ -85,8 +92,9 @@ export class AvailabilityRepository {
   async findExceptionsWithin(
     practitionerId: UserId,
     range: Interval,
+    executor: QueryExecutor = this.db,
   ): Promise<AvailabilityExceptionRecord[]> {
-    return this.db
+    return executor
       .select(EXCEPTION_COLUMNS)
       .from(practitionerAvailabilityExceptions)
       .where(

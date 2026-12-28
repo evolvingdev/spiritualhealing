@@ -8,6 +8,7 @@ import { AdminModule } from './admin/admin.module.js';
 import { AccountRateLimitGuard } from './auth/account-rate-limit.guard.js';
 import { AuthGuard } from './auth/auth.guard.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BookingsModule } from './bookings/bookings.module.js';
 import { PermissionsGuard } from './auth/permissions.guard.js';
 import { GlobalExceptionFilter } from './common/errors/global-exception.filter.js';
 import { HandlerTimeoutInterceptor } from './common/http/handler-timeout.interceptor.js';
@@ -48,6 +49,7 @@ export class AppModule {
         AccountsModule,
         AdminModule,
         PractitionersModule,
+        BookingsModule,
         HealthModule,
       ],
       providers: [

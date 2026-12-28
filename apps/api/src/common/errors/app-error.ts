@@ -92,6 +92,33 @@ export class LimitReachedError extends AppError {
   }
 }
 
+/** The client has not provided the name and time zone a booking needs. */
+export class ProfileIncompleteError extends AppError {
+  constructor() {
+    super(HTTP_CONFLICT, 'profile_incomplete', 'The client has no display name or time zone');
+  }
+}
+
+export class SlotUnavailableError extends AppError {
+  constructor(internalMessage: string) {
+    super(HTTP_CONFLICT, 'slot_unavailable', internalMessage);
+  }
+}
+
+/** The booking's status or timing no longer allows this change. */
+export class InvalidBookingStateError extends AppError {
+  constructor(internalMessage: string) {
+    super(HTTP_CONFLICT, 'invalid_booking_state', internalMessage);
+  }
+}
+
+/** The same idempotency key arrived with different details. */
+export class IdempotencyKeyReusedError extends AppError {
+  constructor() {
+    super(HTTP_CONFLICT, 'idempotency_key_reused', 'Idempotency key reused with other details');
+  }
+}
+
 export class RateLimitError extends AppError {
   constructor(internalMessage: string) {
     super(HTTP_TOO_MANY_REQUESTS, 'rate_limited', internalMessage);

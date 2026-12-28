@@ -12,7 +12,8 @@ export type DatabaseExecutor = Pick<Database, 'insert'>;
 export interface AuditEvent {
   readonly action: AuditAction;
   readonly actorUserId: UserId;
-  readonly targetUserId: UserId;
+  /** Null when the action concerns no single person, such as browsing a list. */
+  readonly targetUserId: UserId | null;
   readonly correlationId: string;
   readonly details?: AuditDetails;
 }

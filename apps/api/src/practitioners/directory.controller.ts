@@ -1,23 +1,17 @@
 import { Controller, Get, HttpStatus, Inject, Param, Query } from '@nestjs/common';
-import { parseServiceId, type ServiceId } from '@spiritualhealing/domain';
 import {
   practitionerListQuerySchema,
   practitionerListResponseSchema,
   practitionerSlugSchema,
   publicPractitionerSchema,
   publicServiceListSchema,
-  slotsQuerySchema,
-  slotsResponseSchema,
   type PractitionerListQuery,
   type PractitionerListResponse,
   type PublicPractitioner,
   type PublicServiceList,
-  type SlotsQuery,
-  type SlotsResponse,
 } from '@spiritualhealing/shared';
 import { ZodValidationPipe } from 'nestjs-zod';
 import { Public } from '../auth/decorators.js';
-import { ParseIdPipe } from '../common/http/parse-id.pipe.js';
 import { ApiContract } from '../common/openapi/api-contract.js';
 import { DirectoryService } from './directory.service.js';
 
@@ -65,20 +59,5 @@ export class DirectoryController {
     @Param('slug', new ZodValidationPipe(practitionerSlugSchema)) slug: string,
   ): Promise<PublicServiceList> {
     return this.directory.listServices(slug);
-  }
-
-  @Get(':slug/services/:serviceId/slots')
-  @ApiContract({
-    summary: 'Find free times for a service',
-    query: slotsQuerySchema,
-    status: HttpStatus.OK,
-    response: slotsResponseSchema,
-  })
-  findSlots(
-    @Param('slug', new ZodValidationPipe(practitionerSlugSchema)) slug: string,
-    @Param('serviceId', new ParseIdPipe(parseServiceId)) serviceId: ServiceId,
-    @Query(new ZodValidationPipe(slotsQuerySchema)) query: SlotsQuery,
-  ): Promise<SlotsResponse> {
-    return this.directory.findSlots(slug, serviceId, query);
   }
 }

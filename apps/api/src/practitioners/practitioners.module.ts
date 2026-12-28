@@ -35,5 +35,11 @@ import { ServiceCatalogService } from './service-catalog.service.js';
     ModerationService,
     ModerationRepository,
   ],
+  exports: [
+    DirectoryService,
+    DirectoryRepository,
+    ServiceCatalogRepository,
+    AvailabilityRepository,
+  ],
 })
 export class PractitionersModule {}

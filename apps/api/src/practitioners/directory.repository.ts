@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { practitionerProfiles, userRoles, type Database } from '@spiritualhealing/db';
-import { parseUserId, type UserId } from '@spiritualhealing/domain';
+import {
+  practitionerProfiles,
+  practitionerServices,
+  userRoles,
+  type Database,
+} from '@spiritualhealing/db';
+import { parseUserId, type ServiceId, type UserId } from '@spiritualhealing/domain';
 import { and, asc, eq, exists, gt, isNull, sql } from 'drizzle-orm';
 import { DATABASE } from '../database/database.module.js';
 
@@ -25,6 +30,16 @@ export interface VisiblePractitionerRecord extends PractitionerSummaryRecord {
   readonly userId: UserId;
   readonly bio: string;
   readonly timeZone: string;
+}
+
+/** Everything a booking copies from the service it is for. */
+export interface BookableServiceRecord {
+  readonly practitionerId: UserId;
+  readonly title: string;
+  readonly durationMinutes: number;
+  readonly bufferMinutes: number;
+  readonly priceMinor: number;
+  readonly currency: string;
 }
 
 /** What the public may see. Every query here goes through `isVisible`. */
@@ -59,6 +74,37 @@ export class DirectoryRepository {
     const row = rows[0];
     const userId = row === undefined ? null : parseUserId(row.userId);
     return row === undefined || userId === null ? null : { ...row, userId };
+  }
+
+  /** Null unless the service is active and its practitioner visible. */
+  async findBookableService(
+    serviceId: ServiceId,
+    executor: Pick<Database, 'select'>,
+  ): Promise<BookableServiceRecord | null> {
+    const rows = await executor
+      .select({
+        practitionerId: practitionerServices.practitionerId,
+        title: practitionerServices.title,
+        durationMinutes: practitionerServices.durationMinutes,
+        bufferMinutes: practitionerServices.bufferMinutes,
+        priceMinor: practitionerServices.priceMinor,
+        currency: practitionerServices.currency,
+      })
+      .from(practitionerServices)
+      .innerJoin(
+        practitionerProfiles,
+        eq(practitionerProfiles.userId, practitionerServices.practitionerId),
+      )
+      .where(
+        and(
+          eq(practitionerServices.id, serviceId),
+          eq(practitionerServices.isActive, true),
+          this.isVisible(),
+        ),
+      );
+    const row = rows[0];
+    const practitionerId = row === undefined ? null : parseUserId(row.practitionerId);
+    return row === undefined || practitionerId === null ? null : { ...row, practitionerId };
   }
 
   /** Published, not suspended, and still a practitioner. */

@@ -4,19 +4,22 @@ import { eq } from 'drizzle-orm';
 import { PractitionerProfileIncompleteError } from '../common/errors/app-error.js';
 
 /**
- * Serialises changes to one practitioner's services and hours, so that "count, then insert" and
- * "delete all, then insert" are safe against a concurrent request. Released with the transaction.
+ * Serialises changes to one practitioner's services, hours and bookings, so that "check, then
+ * insert" is safe against a concurrent request. Released with the transaction. Take this lock
+ * before locking any booking, always in that order, so that transactions cannot deadlock.
  */
 export async function lockPractitionerProfile(
   tx: Pick<Database, 'select'>,
   practitionerId: UserId,
-): Promise<void> {
+): Promise<{ readonly timeZone: string }> {
   const rows = await tx
-    .select({ userId: practitionerProfiles.userId })
+    .select({ timeZone: practitionerProfiles.timeZone })
     .from(practitionerProfiles)
     .where(eq(practitionerProfiles.userId, practitionerId))
     .for('update');
-  if (rows.length === 0) {
+  const profile = rows[0];
+  if (profile === undefined) {
     throw new PractitionerProfileIncompleteError('The practitioner has no profile yet');
   }
+  return profile;
 }

@@ -1,93 +1,37 @@
 import { randomUUID } from 'node:crypto';
-import type { Server } from 'node:http';
 import type { PractitionerProfileResponse } from '@spiritualhealing/shared';
-import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
+import { ApiHarness, DAY_MS, EVERY_DAY, PROFILE, SERVICE } from './support/api-harness.js';
 import { expectErrorEnvelope } from './support/error-envelope.js';
-import { IdentityFixtures, type TestIdentity } from './support/identity-fixtures.js';
-import { createTestApp, type TestApp } from './support/test-app.js';
-import { createTokenSigner, type TokenSigner } from './support/token-signer.js';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SERVICES = 30;
-const MEETING_URL = 'https://meet.google.com/abc-defg-hij';
-const PROFILE = {
-  displayName: 'Asha Rao',
-  headline: 'Meditation guide',
-  bio: 'Twenty years of quiet practice.',
-  languages: ['en', 'hi'],
-  specialities: ['Meditation'],
-  timeZone: 'Asia/Kolkata',
-  meetingUrl: MEETING_URL,
-};
-const SERVICE = {
-  title: 'Guided meditation',
-  description: 'One to one.',
-  durationMinutes: 60,
-  bufferMinutes: 15,
-  priceMinor: 150_000,
-};
-const EVERY_DAY = {
-  weeklyHours: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, start: '09:00', end: '12:00' })),
-};
-
-type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 describe('practitioners (API)', () => {
-  let signer: TokenSigner;
-  let fixtures: IdentityFixtures;
-  let testApp: TestApp;
+  let api: ApiHarness;
+  let call: ApiHarness['call'];
+  let signIn: ApiHarness['signIn'];
+  let publishPractitioner: ApiHarness['publishPractitioner'];
+  let fixtures: ApiHarness['fixtures'];
 
-  const server = (): Server => testApp.app.getHttpServer();
-  const call = async (method: Method, path: string, token?: string, body?: object) => {
-    const pending = request(server())[method](`/api/v1${path}`);
-    if (token !== undefined) {
-      pending.set('Authorization', `Bearer ${token}`);
-    }
-    return body === undefined ? pending : pending.send(body);
-  };
-  const signIn = async (role: 'client' | 'practitioner' | 'admin') => {
-    const identity = await fixtures.createIdentity({ roles: [role] });
-    return { identity, token: await tokenFor(identity) };
-  };
-  const tokenFor = (identity: TestIdentity, aal: 'aal1' | 'aal2' = 'aal2') =>
-    signer.signAccessToken({ ...identity, aal });
-
-  /** A practitioner clients can find and book. */
-  const publishPractitioner = async (profile: object = {}) => {
-    const { identity, token } = await signIn('practitioner');
-    await call('put', '/practitioner/profile', token, { ...PROFILE, ...profile });
-    const service = await call('post', '/practitioner/services', token, SERVICE);
-    await call('put', '/practitioner/availability', token, EVERY_DAY);
-    const published = await call('post', '/practitioner/profile/publish', token);
-    expect(published.status).toBe(200);
-    const { slug } = published.body as PractitionerProfileResponse;
-    return { identity, token, slug, serviceId: (service.body as { id: string }).id };
-  };
-
-  /** `days` from now, as a UTC date, at India's local midnight. */
-  const indianMidnight = (days: number): Date => {
-    const date = new Date(testApp.clock.now().getTime() + days * DAY_MS).toISOString().slice(0, 10);
-    return new Date(`${date}T00:00:00+05:30`);
-  };
   const slotsPath = (slug: string, serviceId: string, from: Date, to: Date) =>
     `/practitioners/${slug}/services/${serviceId}/slots?from=${from.toISOString()}&to=${to.toISOString()}`;
   const slotStarts = (body: unknown): string[] =>
     (body as { slots: { startsAt: string }[] }).slots.map(({ startsAt }) => startsAt);
 
   beforeAll(async () => {
-    signer = await createTokenSigner();
-    fixtures = new IdentityFixtures(inject('fixturesDatabaseUrl'));
-    testApp = await createTestApp({ runtimeDatabaseUrl: inject('runtimeDatabaseUrl'), signer });
+    api = await ApiHarness.start({
+      runtime: inject('runtimeDatabaseUrl'),
+      fixtures: inject('fixturesDatabaseUrl'),
+    });
+    ({ call, signIn, publishPractitioner, fixtures } = api);
   });
 
   beforeEach(() => {
-    testApp.clock.reset();
+    api.testApp.clock.reset();
   });
 
   afterAll(async () => {
-    await testApp.close();
-    await fixtures.close();
+    await api.stop();
   });
 
   describe('setting up and publishing a profile', () => {
@@ -178,7 +122,7 @@ describe('practitioners (API)', () => {
 
       await call('patch', `/practitioner/services/${serviceId}`, token, { isActive: false });
       expect((await call('get', `/practitioners/${slug}/services`)).body).toEqual({ items: [] });
-      const from = indianMidnight(3);
+      const from = api.indianTime(3);
       const slots = await call(
         'get',
         slotsPath(slug, serviceId, from, new Date(from.getTime() + DAY_MS)),
@@ -218,7 +162,7 @@ describe('practitioners (API)', () => {
 
     it('refuses an exception that is already over', async () => {
       const { token } = await publishPractitioner();
-      const now = testApp.clock.now().getTime();
+      const now = api.testApp.clock.now().getTime();
       const response = await call('post', '/practitioner/availability/exceptions', token, {
         kind: 'time_off',
         startsAt: new Date(now - 2 * DAY_MS).toISOString(),
@@ -293,7 +237,7 @@ describe('practitioners (API)', () => {
   describe('free times', () => {
     it('come from the weekly hours, less time off, plus extra hours', async () => {
       const { token, slug, serviceId } = await publishPractitioner();
-      const midnight = indianMidnight(5);
+      const midnight = api.indianTime(5);
       const local = (hour: number) => new Date(midnight.getTime() + hour * 60 * 60 * 1000);
       const path = slotsPath(slug, serviceId, midnight, local(24));
 
@@ -325,7 +269,7 @@ describe('practitioners (API)', () => {
 
     it('cannot be searched more than 31 days at a time', async () => {
       const { slug, serviceId } = await publishPractitioner();
-      const from = indianMidnight(1);
+      const from = api.indianTime(1);
       const response = await call(
         'get',
         slotsPath(slug, serviceId, from, new Date(from.getTime() + 32 * DAY_MS)),
@@ -356,7 +300,11 @@ describe('practitioners (API)', () => {
 
     it('requires MFA from practitioners', async () => {
       const identity = await fixtures.createIdentity({ roles: ['practitioner'] });
-      const response = await call('get', '/practitioner/profile', await tokenFor(identity, 'aal1'));
+      const response = await call(
+        'get',
+        '/practitioner/profile',
+        await api.tokenFor(identity, 'aal1'),
+      );
       expect(response.status).toBe(403);
       expectErrorEnvelope(response.body, 'mfa_required');
     });
@@ -365,8 +313,8 @@ describe('practitioners (API)', () => {
       const [owner, other] = await Promise.all([publishPractitioner(), publishPractitioner()]);
       const exception = await call('post', '/practitioner/availability/exceptions', owner.token, {
         kind: 'time_off',
-        startsAt: indianMidnight(10).toISOString(),
-        endsAt: indianMidnight(11).toISOString(),
+        startsAt: api.indianTime(10).toISOString(),
+        endsAt: api.indianTime(11).toISOString(),
       });
       const { id } = exception.body as { id: string };
 
@@ -446,6 +394,6 @@ describe('practitioners (API)', () => {
     const { identity, slug } = await publishPractitioner();
     await fixtures.deleteUser(identity.userId);
     expect((await call('get', `/practitioners/${slug}`)).status).toBe(404);
-    expect(testApp.logs()).not.toContain('meet.google.com');
+    expect(api.testApp.logs()).not.toContain('meet.google.com');
   });
 });

@@ -128,6 +128,57 @@ export class IdentityFixtures {
     `;
   }
 
+  /** As a verified payment will: unpaid to confirmed. */
+  async confirmBooking(bookingId: string): Promise<void> {
+    await this.sql`
+      update app.bookings set status = 'confirmed', confirmed_at = now() where id = ${bookingId}
+    `;
+  }
+
+  async endHold(bookingId: string): Promise<void> {
+    await this.sql`
+      update app.bookings set hold_expires_at = now() - interval '1 second' where id = ${bookingId}
+    `;
+  }
+
+  /** Moves a booking in time without the API, e.g. to put its start in the past. */
+  async shiftBooking(bookingId: string, startsAt: Date): Promise<void> {
+    await this.sql`
+      update app.bookings
+      set starts_at = ${startsAt},
+          ends_at = ${startsAt}::timestamptz + (ends_at - starts_at),
+          blocked_until = ${startsAt}::timestamptz + (blocked_until - starts_at)
+      where id = ${bookingId}
+    `;
+  }
+
+  async bookingStatus(bookingId: string): Promise<string | undefined> {
+    const rows = await this.sql<{ status: string }[]>`
+      select status from app.bookings where id = ${bookingId}
+    `;
+    return rows[0]?.status;
+  }
+
+  async countBookingsWith(practitionerId: string): Promise<number> {
+    const rows = await this.sql<{ total: number }[]>`
+      select count(*)::int as total from app.bookings where practitioner_id = ${practitionerId}
+    `;
+    return rows[0]?.total ?? 0;
+  }
+
+  /** Writes a booking straight into the table, past every check the API makes. */
+  async insertRawBooking(practitionerId: string, startsAt: Date): Promise<void> {
+    await this.sql`
+      insert into app.bookings
+        (practitioner_id, starts_at, ends_at, blocked_until, service_title, price_minor, currency,
+         refund_cutoff_minutes, hold_expires_at, idempotency_key)
+      values
+        (${practitionerId}, ${startsAt}, ${startsAt}::timestamptz + interval '1 hour',
+         ${startsAt}::timestamptz + interval '1 hour', 'Raw', 100, 'INR', 1440,
+         now() + interval '15 minutes', ${randomUUID()})
+    `;
+  }
+
   /** As if the API had last seen the session at `at`. */
   async recordActivity(sessionId: string, at: Date): Promise<void> {
     await this.sql`

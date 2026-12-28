@@ -1,14 +1,24 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiQuery, ApiResponse, type ApiBodyOptions } from '@nestjs/swagger';
-import { errorEnvelopeSchema } from '@spiritualhealing/shared';
+import {
+  ApiBody,
+  ApiHeader,
+  ApiOperation,
+  ApiQuery,
+  ApiResponse,
+  type ApiBodyOptions,
+} from '@nestjs/swagger';
+import { errorEnvelopeSchema, IDEMPOTENCY_KEY_HEADER } from '@spiritualhealing/shared';
 import { z } from 'zod';
 
 type OpenApiSchema = Extract<ApiBodyOptions, { schema: unknown }>['schema'];
+
+const UUID_SCHEMA = { type: 'string', format: 'uuid' };
 
 export interface ApiContractOptions {
   readonly summary: string;
   readonly body?: z.ZodType;
   readonly query?: z.ZodObject;
+  readonly requiresIdempotencyKey?: boolean;
   /** The success status, and the response's schema unless it has no body. */
   readonly status: number;
   readonly response?: z.ZodType;
@@ -23,6 +33,7 @@ export function ApiContract({
   summary,
   body,
   query,
+  requiresIdempotencyKey = false,
   status,
   response,
 }: ApiContractOptions): MethodDecorator {
@@ -30,6 +41,9 @@ export function ApiContract({
     ApiOperation({ summary }),
     ...(body === undefined ? [] : [ApiBody({ schema: toOpenApiSchema(body, 'input') })]),
     ...(query === undefined ? [] : describeQuery(query)),
+    ...(requiresIdempotencyKey
+      ? [ApiHeader({ name: IDEMPOTENCY_KEY_HEADER, required: true, schema: UUID_SCHEMA })]
+      : []),
     ApiResponse(
       response === undefined
         ? { status, description: 'Success' }
