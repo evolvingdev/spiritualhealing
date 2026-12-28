@@ -3,6 +3,7 @@ import { z } from 'zod';
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 const DEFAULT_PORT = 3001;
 const DEFAULT_DATABASE_POOL_MAX = 10;
+const DEFAULT_JOBS_DATABASE_POOL_MAX = 3;
 const MAX_TRUSTED_PROXY_HOPS = 5;
 const MAX_PUBLISHABLE_KEY_LENGTH = 2048;
 
@@ -24,6 +25,13 @@ const envSchema = z
       .min(1)
       .max(MAX_PUBLISHABLE_KEY_LENGTH)
       .regex(/^[\w.-]+$/),
+    JOBS_WORKER_ENABLED: z.stringbool().default(true),
+    JOBS_DATABASE_POOL_MAX: z.coerce
+      .number()
+      .int()
+      .min(1)
+      .max(20)
+      .default(DEFAULT_JOBS_DATABASE_POOL_MAX),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(MAX_TRUSTED_PROXY_HOPS).default(0),
   })
   .superRefine((env, context) => {
@@ -44,11 +52,19 @@ export interface SupabaseConfig {
   readonly publishableKey: string;
 }
 
+export interface JobsConfig {
+  /** When false the instance still queues jobs, but leaves running them to other instances. */
+  readonly isWorkerEnabled: boolean;
+  /** pg-boss keeps its own pool, on top of `database.maxConnections`. */
+  readonly maxConnections: number;
+}
+
 export interface AppConfig {
   readonly environment: Environment;
   readonly port: number;
   readonly logLevel: LogLevel;
   readonly database: { readonly url: string; readonly maxConnections: number };
+  readonly jobs: JobsConfig;
   readonly supabase: SupabaseConfig;
   readonly trustProxyHops: number;
 }
@@ -76,6 +92,10 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): A
     port: parsed.PORT,
     logLevel: parsed.LOG_LEVEL,
     database: { url: parsed.DATABASE_URL, maxConnections: parsed.DATABASE_POOL_MAX },
+    jobs: {
+      isWorkerEnabled: parsed.JOBS_WORKER_ENABLED,
+      maxConnections: parsed.JOBS_DATABASE_POOL_MAX,
+    },
     supabase: {
       authUrl,
       issuer: authUrl,

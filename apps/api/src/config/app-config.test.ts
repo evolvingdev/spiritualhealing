@@ -19,6 +19,18 @@ describe('loadConfig', () => {
     });
     expect(config.port).toBe(3001);
     expect(config.trustProxyHops).toBe(0);
+    expect(config.jobs).toEqual({ isWorkerEnabled: true, maxConnections: 3 });
+  });
+
+  it('lets an instance leave background jobs to others', () => {
+    const config = loadConfig({ ...VALID_ENV, JOBS_WORKER_ENABLED: 'false' });
+    expect(config.jobs.isWorkerEnabled).toBe(false);
+  });
+
+  it('rejects a worker setting that is not a boolean, rather than guessing', () => {
+    expect(() => loadConfig({ ...VALID_ENV, JOBS_WORKER_ENABLED: 'maybe' })).toThrow(
+      /JOBS_WORKER_ENABLED/,
+    );
   });
 
   it('fails fast and names every missing variable', () => {

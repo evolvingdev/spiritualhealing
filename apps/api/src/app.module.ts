@@ -17,6 +17,7 @@ import type { AppConfig } from './config/app-config.js';
 import { AppConfigModule } from './config/app-config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { JobsModule } from './infrastructure/jobs/jobs.module.js';
 import { SupabaseAuthModule } from './infrastructure/supabase-auth/supabase-auth.module.js';
 
 /** Per-IP baseline. Stricter, account-keyed limits are added on sensitive write endpoints. */
@@ -40,6 +41,7 @@ export class AppModule {
         ThrottlerModule.forRoot([{ ttl: RATE_LIMIT_WINDOW_MS, limit: RATE_LIMIT_MAX_REQUESTS }]),
         ClockModule,
         DatabaseModule,
+        JobsModule,
         SupabaseAuthModule,
         AuthModule,
         AccountsModule,

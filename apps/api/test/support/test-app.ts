@@ -23,6 +23,11 @@ export interface TestAppOptions {
   readonly accessPolicy?: AccessPolicy<string>;
   /** Extra controllers mounted for a single test (e.g. to check the route coverage rule). */
   readonly extraControllers?: readonly Type[];
+  /**
+   * Runs background jobs in this app. Off by default: test files share one database, so a worker
+   * would also pick up jobs that other files queued.
+   */
+  readonly isJobWorkerEnabled?: boolean;
 }
 
 export interface TestApp {
@@ -45,6 +50,8 @@ export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
     DATABASE_URL: options.runtimeDatabaseUrl,
     SUPABASE_URL: TEST_SUPABASE_URL,
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-key',
+    JOBS_WORKER_ENABLED: String(options.isJobWorkerEnabled ?? false),
+    JOBS_DATABASE_POOL_MAX: '2',
   });
   const logLines: string[] = [];
   const logDestination = new Writable({
