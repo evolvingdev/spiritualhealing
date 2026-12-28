@@ -13,6 +13,8 @@ onlyBuiltDependencies:
 # (@parcel/watcher, unused: Tailwind runs through PostCSS). Their install scripts stay disabled.
 ignoredBuiltDependencies:
   - '@parcel/watcher'
+  # Install-time telemetry pulled in by @nestjs/swagger's UI assets, which we do not serve (ADR 0025).
+  - '@scarf/scarf'
   - cpu-features
   - protobufjs
   - ssh2
