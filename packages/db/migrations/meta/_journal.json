@@ -106,6 +106,20 @@
       "when": 1798492333164,
       "tag": "0014_sensitive_data_access",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1798493004190,
+      "tag": "0015_self_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798493009891,
+      "tag": "0016_self_tracking_access",
+      "breakpoints": true
     }
   ]
 }

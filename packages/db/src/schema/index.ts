@@ -36,4 +36,5 @@ export {
   type ConsentPurposeValue,
 } from './consent-events.js';
 export { sessionIntakes, sessionNotes } from './session-records.js';
+export { journalEntries, moodCheckins, practiceLogs, practices } from './tracking.js';
 export { AUDIT_ACTIONS, auditEvents, type AuditAction, type AuditDetails } from './audit-events.js';
