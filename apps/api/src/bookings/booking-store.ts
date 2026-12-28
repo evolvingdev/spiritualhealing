@@ -39,6 +39,7 @@ const BOOKING_COLUMNS = {
   refundCutoffMinutes: bookings.refundCutoffMinutes,
   holdExpiresAt: bookings.holdExpiresAt,
   rescheduleCount: bookings.rescheduleCount,
+  confirmedAt: bookings.confirmedAt,
   cancelledBy: bookings.cancelledBy,
   refundMinor: bookings.refundMinor,
 } as const;
@@ -52,6 +53,7 @@ export interface BookingRecord extends BookingState {
   readonly blockedUntil: Date;
   readonly serviceTitle: string;
   readonly currency: string;
+  readonly confirmedAt: Date | null;
   readonly cancelledBy: BookingPartyValue | null;
   readonly refundMinor: number | null;
 }
@@ -88,6 +90,7 @@ export type BookingChanges = Partial<
     | 'endsAt'
     | 'blockedUntil'
     | 'rescheduleCount'
+    | 'confirmedAt'
     | 'cancelledAt'
     | 'cancelledBy'
     | 'refundMinor'

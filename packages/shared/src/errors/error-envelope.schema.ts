@@ -16,6 +16,8 @@ export const errorCodeSchema = z.enum([
   'slot_unavailable',
   'invalid_booking_state',
   'idempotency_key_reused',
+  'payment_verification_failed',
+  'payout_exceeds_due',
   'not_found',
   'payload_too_large',
   'rate_limited',

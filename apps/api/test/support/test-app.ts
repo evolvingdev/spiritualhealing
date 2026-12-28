@@ -10,11 +10,20 @@ import { ACCESS_POLICY_PROVIDER } from '../../src/auth/permissions.guard.js';
 import { configureApp } from '../../src/common/http/configure-app.js';
 import { CLOCK } from '../../src/common/time/clock.js';
 import { loadConfig } from '../../src/config/app-config.js';
+import { PAYMENT_PROVIDER } from '../../src/infrastructure/razorpay/payment-provider.js';
 import { SUPABASE_AUTH } from '../../src/infrastructure/supabase-auth/supabase-auth.js';
+import { FakePaymentProvider } from './fake-payment-provider.js';
 import { FakeSupabaseAuth } from './fake-supabase-auth.js';
 import { TestClock } from './test-clock.js';
 import type { TokenSigner } from './token-signer.js';
 import { TEST_SUPABASE_URL } from './token-signer.js';
+
+export const TEST_PAYMENT_SETTINGS = {
+  RAZORPAY_KEY_ID: 'rzp_test_key',
+  RAZORPAY_KEY_SECRET: 'test-key-secret',
+  RAZORPAY_WEBHOOK_SECRET: 'test-webhook-secret',
+  PLATFORM_COMMISSION_PERCENT: '15',
+} as const;
 
 export interface TestAppOptions {
   readonly runtimeDatabaseUrl: string;
@@ -34,6 +43,7 @@ export interface TestApp {
   readonly app: NestExpressApplication;
   readonly clock: TestClock;
   readonly supabaseAuth: FakeSupabaseAuth;
+  readonly paymentProvider: FakePaymentProvider;
   /** Everything the app logged, one JSON line per entry. */
   readonly logs: () => string;
   close(): Promise<void>;
@@ -41,7 +51,7 @@ export interface TestApp {
 
 /**
  * Builds the real application (same module, same HTTP setup) with only the external boundaries
- * swapped: Supabase's signing keys, Supabase Auth's user API, and the clock.
+ * swapped: Supabase's signing keys, Supabase Auth's user API, Razorpay's API, and the clock.
  */
 export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
   const config = loadConfig({
@@ -52,6 +62,7 @@ export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
     SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test-key',
     JOBS_WORKER_ENABLED: String(options.isJobWorkerEnabled ?? false),
     JOBS_DATABASE_POOL_MAX: '2',
+    ...TEST_PAYMENT_SETTINGS,
   });
   const logLines: string[] = [];
   const logDestination = new Writable({
@@ -62,6 +73,7 @@ export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
   });
   const clock = new TestClock();
   const supabaseAuth = new FakeSupabaseAuth();
+  const paymentProvider = new FakePaymentProvider();
 
   let builder = Test.createTestingModule({
     imports: [AppModule.register({ config, logDestination })],
@@ -71,6 +83,8 @@ export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
     .useValue(options.signer.keyResolver)
     .overrideProvider(SUPABASE_AUTH)
     .useValue(supabaseAuth)
+    .overrideProvider(PAYMENT_PROVIDER)
+    .useValue(paymentProvider)
     .overrideProvider(CLOCK)
     .useValue(clock);
   if (options.accessPolicy !== undefined) {
@@ -82,6 +96,7 @@ export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
   const app = moduleRef.createNestApplication<NestExpressApplication>({
     bodyParser: false,
+    rawBody: true,
     bufferLogs: true,
   });
   app.useLogger(app.get(Logger));
@@ -93,5 +108,12 @@ export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
     throw error;
   }
 
-  return { app, clock, supabaseAuth, logs: () => logLines.join(''), close: () => app.close() };
+  return {
+    app,
+    clock,
+    supabaseAuth,
+    paymentProvider,
+    logs: () => logLines.join(''),
+    close: () => app.close(),
+  };
 }

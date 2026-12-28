@@ -29,5 +29,6 @@ import { SlotsController } from './slots.controller.js';
     AdminBookingsService,
     HoldExpiryJob,
   ],
+  exports: [BookingsRepository, ClientBookingsService],
 })
 export class BookingsModule {}

@@ -16,6 +16,7 @@ const JOB_SCHEMA = 'pgboss';
 const POLLING_INTERVAL_SECONDS = 2;
 const STOP_TIMEOUT_MS = 10_000;
 const DEAD_LETTER_SUFFIX = '.dead';
+const SCHEDULE_TIME_ZONE = 'Asia/Kolkata';
 
 /** Backoff doubles from 30 s up to an hour; after the last retry the job goes to the dead letters. */
 const RETRY_POLICY = {
@@ -36,6 +37,8 @@ export interface EnqueueOptions {
 
 interface RegisteredJob {
   readonly name: string;
+  /** Set for jobs that run on a schedule. */
+  readonly cron?: string;
   readonly run: (data: unknown) => Promise<void>;
 }
 
@@ -83,6 +86,16 @@ export class JobQueue
     });
   }
 
+  /** A job that runs on a schedule, in Indian time, once per run however many instances there are. */
+  registerScheduled(
+    definition: JobDefinition<Record<string, never>>,
+    cron: string,
+    handler: () => Promise<void>,
+  ): void {
+    this.register(definition, handler);
+    this.jobs.set(definition.name, { name: definition.name, cron, run: handler });
+  }
+
   /** Pass the open transaction, so the job exists only if the change that caused it commits. */
   async enqueue<Payload extends JobPayload>(
     executor: JobExecutor,
@@ -102,6 +115,9 @@ export class JobQueue
       await this.prepareQueue(job.name);
       if (this.config.jobs.isWorkerEnabled) {
         await this.startWorker(job);
+        if (job.cron !== undefined) {
+          await this.boss.schedule(job.name, job.cron, {}, { tz: SCHEDULE_TIME_ZONE });
+        }
       }
     }
   }

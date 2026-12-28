@@ -30,6 +30,15 @@ export interface AuditEventRow {
   readonly details: Record<string, string>;
 }
 
+export interface PaymentRow {
+  readonly id: string;
+  readonly status: string;
+  readonly provider_order_id: string | null;
+  readonly provider_payment_id: string | null;
+  readonly refund_status: string | null;
+  readonly refund_minor: number | null;
+}
+
 /**
  * Arranges synthetic identities directly in the database, as Supabase Auth would, and reads back
  * what the API wrote. Every identity gets fresh random IDs, so tests stay independent without
@@ -177,6 +186,38 @@ export class IdentityFixtures {
          ${startsAt}::timestamptz + interval '1 hour', 'Raw', 100, 'INR', 1440,
          now() + interval '15 minutes', ${randomUUID()})
     `;
+  }
+
+  async paymentFor(bookingId: string): Promise<PaymentRow | undefined> {
+    const rows = await this.sql<PaymentRow[]>`
+      select p.id, p.status, p.provider_order_id, p.provider_payment_id,
+             r.status as refund_status, r.amount_minor::int as refund_minor
+      from app.payments p left join app.refunds r on r.payment_id = p.id
+      where p.booking_id = ${bookingId}
+    `;
+    return rows[0];
+  }
+
+  /** Every movement of money caused by one booking, in order. */
+  async ledgerOf(bookingId: string): Promise<{ kind: string; amount: number }[]> {
+    return this.sql<{ kind: string; amount: number }[]>`
+      select l.kind, l.amount_minor::int as amount
+      from app.ledger_entries l
+      left join app.refunds r on r.id = l.refund_id
+      join app.payments p on p.id = coalesce(l.payment_id, r.payment_id)
+        or p.booking_id = l.booking_id
+      where p.booking_id = ${bookingId}
+      order by l.id
+    `;
+  }
+
+  /** How many jobs of this kind wait for the record with this ID. */
+  async countJobs(name: string, id: string): Promise<number> {
+    const rows = await this.sql<{ total: number }[]>`
+      select count(*)::int as total from pgboss.job
+      where name = ${name} and data::text like ${`%${id}%`}
+    `;
+    return rows[0]?.total ?? 0;
   }
 
   /** As if the API had last seen the session at `at`. */

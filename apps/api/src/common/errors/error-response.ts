@@ -21,6 +21,8 @@ const PUBLIC_ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   slot_unavailable: 'That time is no longer available. Please choose another.',
   invalid_booking_state: 'This booking can no longer be changed in that way.',
   idempotency_key_reused: 'This request was already used for something else. Please try again.',
+  payment_verification_failed: 'The payment could not be verified.',
+  payout_exceeds_due: 'That is more than the practitioner is owed.',
   not_found: 'The requested resource was not found.',
   payload_too_large: 'The request is too large.',
   rate_limited: 'Too many requests. Please wait a moment and try again.',

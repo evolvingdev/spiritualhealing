@@ -41,6 +41,8 @@
     "slot_unavailable": "That time is no longer available. Please choose another.",
     "invalid_booking_state": "This booking can no longer be changed in that way.",
     "idempotency_key_reused": "Something changed while you were booking. Please try again.",
+    "payment_verification_failed": "We could not verify that payment. If money left your account, it will be matched or returned automatically.",
+    "payout_exceeds_due": "That is more than the practitioner is owed.",
     "validation_error": "Please check the highlighted fields.",
     "forbidden": "You do not have permission to do this.",
     "not_found": "We could not find what you were looking for.",

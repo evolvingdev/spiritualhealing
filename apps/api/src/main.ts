@@ -12,6 +12,8 @@ async function bootstrap(): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
   const app = await NestFactory.create<NestExpressApplication>(AppModule.register({ config }), {
     bodyParser: false,
+    // Webhook signatures cover the exact bytes received.
+    rawBody: true,
     bufferLogs: true,
   });
   app.useLogger(app.get(Logger));

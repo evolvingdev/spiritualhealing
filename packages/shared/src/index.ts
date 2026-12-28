@@ -113,3 +113,23 @@ export {
   type PractitionerBookingList,
   type RescheduleBookingRequest,
 } from './bookings/booking.schema.js';
+export {
+  earningsResponseSchema,
+  ledgerPageQuerySchema,
+  paymentCheckoutSchema,
+  payoutsDueQuerySchema,
+  payoutsDueResponseSchema,
+  payoutSchema,
+  receiptSchema,
+  recordPayoutRequestSchema,
+  verifyPaymentRequestSchema,
+  type EarningsResponse,
+  type LedgerPageQuery,
+  type PaymentCheckout,
+  type PayoutResponse,
+  type PayoutsDueQuery,
+  type PayoutsDueResponse,
+  type Receipt,
+  type RecordPayoutRequest,
+  type VerifyPaymentRequest,
+} from './payments/payment.schema.js';

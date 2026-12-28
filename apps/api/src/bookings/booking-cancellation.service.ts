@@ -7,6 +7,8 @@ import {
 } from '@spiritualhealing/domain';
 import { InvalidBookingStateError, NotFoundError } from '../common/errors/app-error.js';
 import { CLOCK, type Clock } from '../common/time/clock.js';
+import { JobQueue } from '../infrastructure/jobs/job-queue.js';
+import { bookingRefundJob } from './booking-refund.job.js';
 import type { BookingRecord, BookingScope, BookingStore } from './booking-store.js';
 import { BookingsRepository } from './bookings.repository.js';
 
@@ -15,6 +17,7 @@ import { BookingsRepository } from './bookings.repository.js';
 export class BookingCancellationService {
   constructor(
     @Inject(BookingsRepository) private readonly bookings: BookingsRepository,
+    @Inject(JobQueue) private readonly jobs: JobQueue,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -40,16 +43,20 @@ export class BookingCancellationService {
       if (!canCancel(booking, by, now)) {
         throw new InvalidBookingStateError(`A ${by} cannot cancel this ${booking.status} booking`);
       }
+      const refundMinor = refundOnCancellation(booking, by, now);
       const cancelled = await store.update(
         bookingId,
         {
           status: 'cancelled',
           cancelledAt: now,
           cancelledBy: by,
-          refundMinor: refundOnCancellation(booking, by, now),
+          refundMinor,
         },
         now,
       );
+      if (refundMinor > 0) {
+        await this.jobs.enqueue(store.executor, bookingRefundJob, { bookingId });
+      }
       await onCancelled?.(store, cancelled);
     });
   }

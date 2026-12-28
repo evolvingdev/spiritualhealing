@@ -6,6 +6,10 @@ const VALID_ENV = {
   DATABASE_URL: 'postgres://app_runtime:not-a-real-secret@db.example.test:6543/postgres',
   SUPABASE_URL: 'https://project-ref.supabase.co/',
   SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_example-key',
+  RAZORPAY_KEY_ID: 'rzp_live_example',
+  RAZORPAY_KEY_SECRET: 'not-a-real-key-secret',
+  RAZORPAY_WEBHOOK_SECRET: 'not-a-real-webhook-secret',
+  PLATFORM_COMMISSION_PERCENT: '12.5',
 };
 
 describe('loadConfig', () => {
@@ -31,6 +35,36 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...VALID_ENV, JOBS_WORKER_ENABLED: 'maybe' })).toThrow(
       /JOBS_WORKER_ENABLED/,
     );
+  });
+
+  it('reads the commission as basis points', () => {
+    expect(loadConfig(VALID_ENV).payments).toEqual({
+      keyId: 'rzp_live_example',
+      keySecret: 'not-a-real-key-secret',
+      webhookSecret: 'not-a-real-webhook-secret',
+      commissionBps: 1250,
+    });
+  });
+
+  it('starts without payments in development, but never in production or half set up', () => {
+    const { NODE_ENV, DATABASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } = VALID_ENV;
+    const withoutPayments = { DATABASE_URL, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY };
+    const development = { ...withoutPayments, NODE_ENV: 'development', RAZORPAY_KEY_ID: '' };
+    expect(loadConfig(development).payments).toBeNull();
+    expect(() => loadConfig({ ...withoutPayments, NODE_ENV })).toThrow(
+      /RAZORPAY_KEY_ID[\s\S]*RAZORPAY_KEY_SECRET[\s\S]*PLATFORM_COMMISSION_PERCENT/,
+    );
+    expect(() => loadConfig({ ...development, RAZORPAY_KEY_ID: 'rzp_test_x' })).toThrow(
+      /RAZORPAY_KEY_SECRET: is required/,
+    );
+  });
+
+  it.each([
+    ['a test key in production', { RAZORPAY_KEY_ID: 'rzp_test_example' }],
+    ['a commission over 100%', { PLATFORM_COMMISSION_PERCENT: '100.01' }],
+    ['a commission that is not a number', { PLATFORM_COMMISSION_PERCENT: '15%' }],
+  ])('rejects %s', (_case, change) => {
+    expect(() => loadConfig({ ...VALID_ENV, ...change })).toThrow(ConfigError);
   });
 
   it('fails fast and names every missing variable', () => {

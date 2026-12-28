@@ -19,7 +19,9 @@ import { AppConfigModule } from './config/app-config.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { JobsModule } from './infrastructure/jobs/jobs.module.js';
+import { RazorpayModule } from './infrastructure/razorpay/razorpay.module.js';
 import { SupabaseAuthModule } from './infrastructure/supabase-auth/supabase-auth.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
 import { PractitionersModule } from './practitioners/practitioners.module.js';
 
 /** Per-IP baseline. Stricter, account-keyed limits are added on sensitive write endpoints. */
@@ -45,11 +47,13 @@ export class AppModule {
         DatabaseModule,
         JobsModule,
         SupabaseAuthModule,
+        RazorpayModule,
         AuthModule,
         AccountsModule,
         AdminModule,
         PractitionersModule,
         BookingsModule,
+        PaymentsModule,
         HealthModule,
       ],
       providers: [

@@ -29,7 +29,8 @@ export type AuthenticationFailureReason =
   | 'invalid_token'
   | 'inactive_session'
   | 'idle_timeout'
-  | 'lifetime_exceeded';
+  | 'lifetime_exceeded'
+  | 'invalid_webhook_signature';
 
 /** Always the same public 401, whatever the reason, so callers cannot probe session state. */
 export class AuthenticationError extends AppError {
@@ -116,6 +117,19 @@ export class InvalidBookingStateError extends AppError {
 export class IdempotencyKeyReusedError extends AppError {
   constructor() {
     super(HTTP_CONFLICT, 'idempotency_key_reused', 'Idempotency key reused with other details');
+  }
+}
+
+/** The checkout's signature does not match our order: the result did not come from the provider. */
+export class PaymentVerificationError extends AppError {
+  constructor() {
+    super(HTTP_BAD_REQUEST, 'payment_verification_failed', 'Checkout signature mismatch');
+  }
+}
+
+export class PayoutExceedsDueError extends AppError {
+  constructor() {
+    super(HTTP_CONFLICT, 'payout_exceeds_due', 'The payout is larger than the balance due');
   }
 }
 

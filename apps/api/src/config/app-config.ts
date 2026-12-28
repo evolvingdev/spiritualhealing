@@ -6,6 +6,23 @@ const DEFAULT_DATABASE_POOL_MAX = 10;
 const DEFAULT_JOBS_DATABASE_POOL_MAX = 3;
 const MAX_TRUSTED_PROXY_HOPS = 5;
 const MAX_PUBLISHABLE_KEY_LENGTH = 2048;
+const MAX_CREDENTIAL_LENGTH = 200;
+const BASIS_POINTS_PER_PERCENT = 100;
+const MAX_COMMISSION_PERCENT = 100;
+const RAZORPAY_TEST_KEY_PREFIX = 'rzp_test_';
+
+const PAYMENT_VARIABLES = [
+  'RAZORPAY_KEY_ID',
+  'RAZORPAY_KEY_SECRET',
+  'RAZORPAY_WEBHOOK_SECRET',
+  'PLATFORM_COMMISSION_PERCENT',
+] as const;
+
+/** An empty line in an `.env` file means "not set". */
+const optionalSetting = <Schema extends z.ZodType>(schema: Schema) =>
+  z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
+
+const credentialSchema = z.string().max(MAX_CREDENTIAL_LENGTH).regex(/^\S+$/);
 
 export type LogLevel = (typeof LOG_LEVELS)[number];
 export type Environment = 'development' | 'test' | 'production';
@@ -25,6 +42,16 @@ const envSchema = z
       .min(1)
       .max(MAX_PUBLISHABLE_KEY_LENGTH)
       .regex(/^[\w.-]+$/),
+    RAZORPAY_KEY_ID: optionalSetting(credentialSchema),
+    RAZORPAY_KEY_SECRET: optionalSetting(credentialSchema),
+    RAZORPAY_WEBHOOK_SECRET: optionalSetting(credentialSchema),
+    PLATFORM_COMMISSION_PERCENT: optionalSetting(
+      z
+        .string()
+        .regex(/^\d{1,3}(\.\d{1,2})?$/)
+        .transform(Number)
+        .refine((percent) => percent <= MAX_COMMISSION_PERCENT, 'must be at most 100'),
+    ),
     JOBS_WORKER_ENABLED: z.stringbool().default(true),
     JOBS_DATABASE_POOL_MAX: z.coerce
       .number()
@@ -42,6 +69,25 @@ const envSchema = z
         message: 'must use https in production',
       });
     }
+    // All or none: half-configured payments would fail only once someone tries to pay.
+    const missing = PAYMENT_VARIABLES.filter((name) => env[name] === undefined);
+    const isPaymentConfigRequired =
+      env.NODE_ENV === 'production' || missing.length < PAYMENT_VARIABLES.length;
+    if (isPaymentConfigRequired) {
+      for (const name of missing) {
+        context.addIssue({ code: 'custom', path: [name], message: 'is required for payments' });
+      }
+    }
+    if (
+      env.NODE_ENV === 'production' &&
+      env.RAZORPAY_KEY_ID?.startsWith(RAZORPAY_TEST_KEY_PREFIX) === true
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_KEY_ID'],
+        message: 'must be a live key in production',
+      });
+    }
   });
 
 export interface SupabaseConfig {
@@ -50,6 +96,15 @@ export interface SupabaseConfig {
   readonly issuer: string;
   readonly jwksUrl: string;
   readonly publishableKey: string;
+}
+
+export interface PaymentsConfig {
+  /** Public: the browser needs it to open the checkout. */
+  readonly keyId: string;
+  readonly keySecret: string;
+  readonly webhookSecret: string;
+  /** Our share of each payment, in basis points. */
+  readonly commissionBps: number;
 }
 
 export interface JobsConfig {
@@ -65,6 +120,8 @@ export interface AppConfig {
   readonly logLevel: LogLevel;
   readonly database: { readonly url: string; readonly maxConnections: number };
   readonly jobs: JobsConfig;
+  /** Null when payments are not set up, which only development and tests allow. */
+  readonly payments: PaymentsConfig | null;
   readonly supabase: SupabaseConfig;
   readonly trustProxyHops: number;
 }
@@ -96,6 +153,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): A
       isWorkerEnabled: parsed.JOBS_WORKER_ENABLED,
       maxConnections: parsed.JOBS_DATABASE_POOL_MAX,
     },
+    payments: toPaymentsConfig(parsed),
     supabase: {
       authUrl,
       issuer: authUrl,
@@ -103,5 +161,27 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): A
       publishableKey: parsed.SUPABASE_PUBLISHABLE_KEY,
     },
     trustProxyHops: parsed.TRUST_PROXY_HOPS,
+  };
+}
+
+function toPaymentsConfig({
+  RAZORPAY_KEY_ID: keyId,
+  RAZORPAY_KEY_SECRET: keySecret,
+  RAZORPAY_WEBHOOK_SECRET: webhookSecret,
+  PLATFORM_COMMISSION_PERCENT: commissionPercent,
+}: z.infer<typeof envSchema>): PaymentsConfig | null {
+  if (
+    keyId === undefined ||
+    keySecret === undefined ||
+    webhookSecret === undefined ||
+    commissionPercent === undefined
+  ) {
+    return null;
+  }
+  return {
+    keyId,
+    keySecret,
+    webhookSecret,
+    commissionBps: Math.round(commissionPercent * BASIS_POINTS_PER_PERCENT),
   };
 }
