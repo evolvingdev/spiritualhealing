@@ -44,11 +44,19 @@ export type AuthorizationErrorCode =
   | 'mfa_required'
   | 'policy_acceptance_required'
   | 'reauthentication_required'
-  | 'mfa_factor_required';
+  | 'mfa_factor_required'
+  | 'consent_required';
 
 export class AuthorizationError extends AppError {
   constructor(code: AuthorizationErrorCode, internalMessage: string) {
     super(HTTP_FORBIDDEN, code, internalMessage);
+  }
+}
+
+/** The person the data is about has not agreed to this use of it, or has withdrawn. */
+export class ConsentRequiredError extends AuthorizationError {
+  constructor(purpose: string) {
+    super('consent_required', `No current consent for ${purpose}`);
   }
 }
 

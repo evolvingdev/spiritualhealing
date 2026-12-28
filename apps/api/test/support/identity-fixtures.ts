@@ -39,6 +39,10 @@ export interface PaymentRow {
   readonly refund_minor: number | null;
 }
 
+export type SensitiveTable = keyof typeof OWNER_COLUMNS;
+
+const OWNER_COLUMNS = { session_intakes: 'client_id', session_notes: 'client_id' } as const;
+
 /**
  * Arranges synthetic identities directly in the database, as Supabase Auth would, and reads back
  * what the API wrote. Every identity gets fresh random IDs, so tests stay independent without
@@ -218,6 +222,30 @@ export class IdentityFixtures {
       where name = ${name} and data::text like ${`%${id}%`}
     `;
     return rows[0]?.total ?? 0;
+  }
+
+  /** The stored bytes of a sensitive column, as text, the way a leaked backup would show them. */
+  async rawContent(table: SensitiveTable, ownerId: string): Promise<string[]> {
+    const rows = await this.sql<{ content: Buffer }[]>`
+      select content from ${this.sql(`app.${table}`)}
+      where ${this.sql(OWNER_COLUMNS[table])} = ${ownerId}
+    `;
+    return rows.map(({ content }) => content.toString('latin1'));
+  }
+
+  /** Copies one record's ciphertext over another's, as someone with database access could. */
+  async copyIntake(fromBookingId: string, toBookingId: string): Promise<void> {
+    await this.sql`
+      update app.session_intakes
+      set content = (select content from app.session_intakes where booking_id = ${fromBookingId})
+      where booking_id = ${toBookingId}
+    `;
+  }
+
+  async consentHistory(userId: string): Promise<{ purpose: string; action: string }[]> {
+    return this.sql<{ purpose: string; action: string }[]>`
+      select purpose, action from app.consent_events where user_id = ${userId} order by id
+    `;
   }
 
   /** As if the API had last seen the session at `at`. */

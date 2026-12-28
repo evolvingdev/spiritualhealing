@@ -99,3 +99,8 @@ export {
   type MfaFactorRemoval,
   type MfaFactorStatus,
 } from './auth/mfa-factors.js';
+export {
+  canPractitionerUseRecords,
+  canWriteIntake,
+  type RecordedSession,
+} from './bookings/session-record-rules.js';

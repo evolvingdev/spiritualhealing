@@ -11,7 +11,7 @@ A web application where people look after their spiritual wellbeing and, as the 
 - admin role management;
 - English and Hindi.
 
-The API also covers practitioner profiles, services and free times; bookings with holds, rescheduling and cancellation; and Razorpay payments, refunds, earnings and payouts. These have no web screens yet. Intake and session notes, self-tracking, notifications, data export and account deletion are not built yet.
+The API also covers practitioner profiles, services and free times; bookings with holds, rescheduling and cancellation; and Razorpay payments, refunds, earnings and payouts. These have no web screens yet. Intake answers and session notes are encrypted field by field, under separate consent. Self-tracking, notifications, data export and account deletion are not built yet.
 
 ## Repository layout
 

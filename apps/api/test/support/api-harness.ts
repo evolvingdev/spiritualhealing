@@ -1,5 +1,6 @@
 import type { Server } from 'node:http';
 import type { Role } from '@spiritualhealing/domain';
+import { CURRENT_CONSENT_VERSIONS, type ConsentPurposeDto } from '@spiritualhealing/shared';
 import request, { type Response } from 'supertest';
 import { expect } from 'vitest';
 import { IdentityFixtures, type TestIdentity } from './identity-fixtures.js';
@@ -111,6 +112,12 @@ export class ApiHarness {
     expect(published.status).toBe(200);
     const { slug } = published.body as { slug: string };
     return { identity, token, slug, serviceId: (service.body as { id: string }).id };
+  };
+
+  readonly giveConsent = async (token: string, purpose: ConsentPurposeDto): Promise<void> => {
+    const version = CURRENT_CONSENT_VERSIONS[purpose];
+    const granted = await this.call('put', `/me/consents/${purpose}`, token, { version });
+    expect(granted.status).toBe(204);
   };
 
   /** `hour` o'clock in India, on the UTC date `days` from now. */

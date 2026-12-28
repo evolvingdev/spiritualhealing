@@ -10,6 +10,8 @@ const MAX_CREDENTIAL_LENGTH = 200;
 const BASIS_POINTS_PER_PERCENT = 100;
 const MAX_COMMISSION_PERCENT = 100;
 const RAZORPAY_TEST_KEY_PREFIX = 'rzp_test_';
+const LOCAL_ENCRYPTION_KEY_BYTES = 32;
+const KMS_KEY_ARN_PATTERN = /^arn:aws:kms:([a-z]{2}-[a-z]+-\d):\d{12}:key\/[0-9a-f-]{36}$/;
 
 const PAYMENT_VARIABLES = [
   'RAZORPAY_KEY_ID',
@@ -52,6 +54,15 @@ const envSchema = z
         .transform(Number)
         .refine((percent) => percent <= MAX_COMMISSION_PERCENT, 'must be at most 100'),
     ),
+    FIELD_ENCRYPTION_KMS_KEY_ARN: optionalSetting(z.string().regex(KMS_KEY_ARN_PATTERN)),
+    FIELD_ENCRYPTION_LOCAL_KEY: optionalSetting(
+      z
+        .base64()
+        .refine(
+          (key) => Buffer.from(key, 'base64').length === LOCAL_ENCRYPTION_KEY_BYTES,
+          'must be 32 bytes in base64',
+        ),
+    ),
     JOBS_WORKER_ENABLED: z.stringbool().default(true),
     JOBS_DATABASE_POOL_MAX: z.coerce
       .number()
@@ -67,6 +78,24 @@ const envSchema = z
         code: 'custom',
         path: ['SUPABASE_URL'],
         message: 'must use https in production',
+      });
+    }
+    if (env.NODE_ENV === 'production' && env.FIELD_ENCRYPTION_KMS_KEY_ARN === undefined) {
+      context.addIssue({
+        code: 'custom',
+        path: ['FIELD_ENCRYPTION_KMS_KEY_ARN'],
+        message: 'is required in production',
+      });
+    }
+    // A key in an environment variable has no rotation, audit trail or access policy (ADR 0020).
+    if (
+      env.FIELD_ENCRYPTION_LOCAL_KEY !== undefined &&
+      (env.NODE_ENV === 'production' || env.FIELD_ENCRYPTION_KMS_KEY_ARN !== undefined)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['FIELD_ENCRYPTION_LOCAL_KEY'],
+        message: 'is for local use only, without a KMS key',
       });
     }
     // All or none: half-configured payments would fail only once someone tries to pay.
@@ -107,6 +136,11 @@ export interface PaymentsConfig {
   readonly commissionBps: number;
 }
 
+/** AWS KMS in production; a key from the environment is for local use and tests only. */
+export type EncryptionConfig =
+  | { readonly kind: 'kms'; readonly keyArn: string; readonly region: string }
+  | { readonly kind: 'local'; readonly key: Buffer };
+
 export interface JobsConfig {
   /** When false the instance still queues jobs, but leaves running them to other instances. */
   readonly isWorkerEnabled: boolean;
@@ -122,6 +156,8 @@ export interface AppConfig {
   readonly jobs: JobsConfig;
   /** Null when payments are not set up, which only development and tests allow. */
   readonly payments: PaymentsConfig | null;
+  /** Null when not set up, which only development and tests allow: sensitive fields are then off. */
+  readonly encryption: EncryptionConfig | null;
   readonly supabase: SupabaseConfig;
   readonly trustProxyHops: number;
 }
@@ -154,6 +190,7 @@ export function loadConfig(env: Readonly<Record<string, string | undefined>>): A
       maxConnections: parsed.JOBS_DATABASE_POOL_MAX,
     },
     payments: toPaymentsConfig(parsed),
+    encryption: toEncryptionConfig(parsed),
     supabase: {
       authUrl,
       issuer: authUrl,
@@ -184,4 +221,15 @@ function toPaymentsConfig({
     webhookSecret,
     commissionBps: Math.round(commissionPercent * BASIS_POINTS_PER_PERCENT),
   };
+}
+
+function toEncryptionConfig({
+  FIELD_ENCRYPTION_KMS_KEY_ARN: keyArn,
+  FIELD_ENCRYPTION_LOCAL_KEY: localKey,
+}: z.infer<typeof envSchema>): EncryptionConfig | null {
+  const region = keyArn === undefined ? undefined : KMS_KEY_ARN_PATTERN.exec(keyArn)?.[1];
+  if (keyArn !== undefined && region !== undefined) {
+    return { kind: 'kms', keyArn, region };
+  }
+  return localKey === undefined ? null : { kind: 'local', key: Buffer.from(localKey, 'base64') };
 }

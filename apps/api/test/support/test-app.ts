@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Writable } from 'node:stream';
 import type { Type } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -63,6 +64,7 @@ export async function createTestApp(options: TestAppOptions): Promise<TestApp> {
     JOBS_WORKER_ENABLED: String(options.isJobWorkerEnabled ?? false),
     JOBS_DATABASE_POOL_MAX: '2',
     ...TEST_PAYMENT_SETTINGS,
+    FIELD_ENCRYPTION_LOCAL_KEY: randomBytes(32).toString('base64'),
   });
   const logLines: string[] = [];
   const logDestination = new Writable({

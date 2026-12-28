@@ -49,6 +49,7 @@ const API_ERROR_KEYS: Readonly<Record<ApiErrorCode, ErrorKey>> = {
   reauthentication_required: 'reauthentication_required',
   policy_acceptance_required: 'policy_acceptance_required',
   policy_version_outdated: 'policy_version_outdated',
+  consent_required: 'consent_required',
   mfa_factor_required: 'mfa_factor_required',
   password_rejected: 'password_rejected',
   practitioner_profile_incomplete: 'practitioner_profile_incomplete',

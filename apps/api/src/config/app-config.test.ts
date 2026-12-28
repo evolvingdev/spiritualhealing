@@ -10,7 +10,10 @@ const VALID_ENV = {
   RAZORPAY_KEY_SECRET: 'not-a-real-key-secret',
   RAZORPAY_WEBHOOK_SECRET: 'not-a-real-webhook-secret',
   PLATFORM_COMMISSION_PERCENT: '12.5',
+  FIELD_ENCRYPTION_KMS_KEY_ARN:
+    'arn:aws:kms:ap-south-1:123456789012:key/3f2b8c1e-7d4a-4b6e-9c1f-2a5d8e7b9c01',
 };
+const LOCAL_KEY = Buffer.alloc(32, 7).toString('base64');
 
 describe('loadConfig', () => {
   it('derives the Supabase issuer and JWKS URL and applies defaults', () => {
@@ -61,10 +64,34 @@ describe('loadConfig', () => {
 
   it.each([
     ['a test key in production', { RAZORPAY_KEY_ID: 'rzp_test_example' }],
+    ['production without KMS', { FIELD_ENCRYPTION_KMS_KEY_ARN: '' }],
+    ['a local encryption key in production', { FIELD_ENCRYPTION_LOCAL_KEY: LOCAL_KEY }],
+    ['something that is not a KMS key', { FIELD_ENCRYPTION_KMS_KEY_ARN: 'alias/spiriteal' }],
     ['a commission over 100%', { PLATFORM_COMMISSION_PERCENT: '100.01' }],
     ['a commission that is not a number', { PLATFORM_COMMISSION_PERCENT: '15%' }],
   ])('rejects %s', (_case, change) => {
     expect(() => loadConfig({ ...VALID_ENV, ...change })).toThrow(ConfigError);
+  });
+
+  it('uses KMS in the key’s own region, or a local key outside production', () => {
+    expect(loadConfig(VALID_ENV).encryption).toEqual({
+      kind: 'kms',
+      keyArn: VALID_ENV.FIELD_ENCRYPTION_KMS_KEY_ARN,
+      region: 'ap-south-1',
+    });
+    const development = {
+      ...VALID_ENV,
+      NODE_ENV: 'development',
+      FIELD_ENCRYPTION_KMS_KEY_ARN: '',
+    };
+    expect(loadConfig(development).encryption).toBeNull();
+    expect(
+      loadConfig({ ...development, FIELD_ENCRYPTION_LOCAL_KEY: LOCAL_KEY }).encryption,
+    ).toMatchObject({ kind: 'local' });
+    const tooShort = Buffer.alloc(16).toString('base64');
+    expect(() => loadConfig({ ...development, FIELD_ENCRYPTION_LOCAL_KEY: tooShort })).toThrow(
+      /FIELD_ENCRYPTION_LOCAL_KEY: must be 32 bytes/,
+    );
   });
 
   it('fails fast and names every missing variable', () => {

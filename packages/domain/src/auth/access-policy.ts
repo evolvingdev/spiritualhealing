@@ -5,6 +5,7 @@ export const PERMISSIONS = [
   'account:accept-policies',
   'account:manage-credentials',
   'account:manage-profile',
+  'account:manage-consents',
   'roles:manage',
   'practice:manage-own',
   'practitioners:moderate',
@@ -41,7 +42,11 @@ const ACCOUNT_SELF_SERVICE = [
 ] as const satisfies readonly Permission[];
 
 export const ACCESS_POLICY: AccessPolicy = {
-  baselinePermissions: new Set<Permission>([...ACCOUNT_SELF_SERVICE, 'account:manage-profile']),
+  baselinePermissions: new Set<Permission>([
+    ...ACCOUNT_SELF_SERVICE,
+    'account:manage-profile',
+    'account:manage-consents',
+  ]),
   rolePermissions: {
     client: new Set<Permission>(['bookings:manage-own']),
     practitioner: new Set<Permission>(['practice:manage-own']),

@@ -8,6 +8,7 @@ export const errorCodeSchema = z.enum([
   'reauthentication_required',
   'policy_acceptance_required',
   'policy_version_outdated',
+  'consent_required',
   'mfa_factor_required',
   'password_rejected',
   'practitioner_profile_incomplete',

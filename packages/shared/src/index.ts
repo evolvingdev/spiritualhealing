@@ -133,3 +133,22 @@ export {
   type RecordPayoutRequest,
   type VerifyPaymentRequest,
 } from './payments/payment.schema.js';
+export {
+  CONSENT_PURPOSES,
+  consentListSchema,
+  consentPurposeSchema,
+  consentSchema,
+  CURRENT_CONSENT_VERSIONS,
+  grantConsentRequestSchema,
+  type ConsentList,
+  type ConsentPurposeDto,
+  type ConsentResponse,
+  type GrantConsentRequest,
+} from './consents/consent.schema.js';
+export {
+  saveIntakeRequestSchema,
+  saveNotesRequestSchema,
+  sessionRecordSchema,
+  type SaveSessionRecordRequest,
+  type SessionRecord,
+} from './session-records/session-record.schema.js';
