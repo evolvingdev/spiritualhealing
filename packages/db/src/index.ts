@@ -3,10 +3,13 @@ export {
   type Database,
   type DatabaseHandle,
   type DatabaseOptions,
+  type DatabaseTransaction,
 } from './client.js';
 export {
   AUDIT_ACTIONS,
   auditEvents,
+  bookings,
+  NO_DOUBLE_BOOKING_CONSTRAINT,
   policyAcceptances,
   practitionerAvailabilityExceptions,
   practitionerProfiles,
@@ -19,6 +22,8 @@ export {
   type AuditAction,
   type AuditDetails,
   type AvailabilityExceptionKind,
+  type BookingPartyValue,
+  type BookingStatusValue,
   type PolicyKindValue,
   type PractitionerProfileStatus,
   type UserLocaleValue,

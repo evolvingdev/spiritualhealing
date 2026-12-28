@@ -4,6 +4,9 @@ import * as schema from './schema/index.js';
 
 export type Database = PostgresJsDatabase<typeof schema>;
 
+/** What `db.transaction` passes to its callback. */
+export type DatabaseTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 export interface DatabaseOptions {
   readonly url: string;
   readonly maxConnections: number;

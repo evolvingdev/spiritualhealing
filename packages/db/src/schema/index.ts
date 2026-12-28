@@ -14,4 +14,10 @@ export {
   practitionerWeeklyHours,
   type AvailabilityExceptionKind,
 } from './practitioner-availability.js';
+export {
+  bookings,
+  NO_DOUBLE_BOOKING_CONSTRAINT,
+  type BookingPartyValue,
+  type BookingStatusValue,
+} from './bookings.js';
 export { AUDIT_ACTIONS, auditEvents, type AuditAction, type AuditDetails } from './audit-events.js';

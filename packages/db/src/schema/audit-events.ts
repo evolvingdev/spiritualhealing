@@ -13,6 +13,8 @@ export const AUDIT_ACTIONS = [
   'admin.role_revoked',
   'admin.practitioner_suspended',
   'admin.practitioner_reinstated',
+  'admin.bookings_viewed',
+  'admin.booking_cancelled',
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];

@@ -64,6 +64,20 @@
       "when": 1798490068448,
       "tag": "0008_practitioners_access",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798490507710,
+      "tag": "0009_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798490509377,
+      "tag": "0010_bookings_access",
+      "breakpoints": true
     }
   ]
 }
