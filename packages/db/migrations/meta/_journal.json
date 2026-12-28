@@ -120,6 +120,27 @@
       "when": 1798493009891,
       "tag": "0016_self_tracking_access",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798494211425,
+      "tag": "0017_notifications_privacy",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798494214107,
+      "tag": "0018_notifications_privacy_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798494486672,
+      "tag": "0019_payout_bank_reference_unique",
+      "breakpoints": true
     }
   ]
 }

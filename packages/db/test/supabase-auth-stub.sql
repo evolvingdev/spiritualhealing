@@ -40,3 +40,5 @@ END
 $$;
 GRANT USAGE ON SCHEMA auth TO postgres;
 GRANT SELECT, REFERENCES ON auth.users, auth.sessions, auth.mfa_factors TO postgres;
+-- Verified on the local Supabase stack: `postgres` may delete users, which app.erase_user needs.
+GRANT DELETE ON auth.users TO postgres;

@@ -7,6 +7,7 @@ import {
   integer,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { authUsers } from 'drizzle-orm/supabase';
@@ -100,6 +101,9 @@ export const refunds = appSchema.table(
   ],
 );
 
+/** One bank transfer can be recorded only once, even by a new request. */
+export const PAYOUT_BANK_REFERENCE_CONSTRAINT = 'payouts_practitioner_id_bank_reference_unique';
+
 /** A bank transfer an admin made to a practitioner, recorded afterwards. Append-only. Personal. */
 export const payouts = appSchema.table(
   'payouts',
@@ -117,7 +121,7 @@ export const payouts = appSchema.table(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    index('payouts_practitioner_id_idx').on(table.practitionerId),
+    unique(PAYOUT_BANK_REFERENCE_CONSTRAINT).on(table.practitionerId, table.bankReference),
     check('payouts_money_check', sql`${table.amountMinor} > 0 and ${table.currency} = 'INR'`),
     check('payouts_bank_reference_check', sql`${table.bankReference} ~ '^[A-Za-z0-9-]{4,40}$'`),
   ],

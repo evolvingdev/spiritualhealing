@@ -1,0 +1,2 @@
+DROP INDEX "app"."payouts_practitioner_id_idx";--> statement-breakpoint
+ALTER TABLE "app"."payouts" ADD CONSTRAINT "payouts_practitioner_id_bank_reference_unique" UNIQUE("practitioner_id","bank_reference");

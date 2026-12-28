@@ -24,6 +24,7 @@ export {
   ledgerEntries,
   payments,
   paymentWebhookEvents,
+  PAYOUT_BANK_REFERENCE_CONSTRAINT,
   payouts,
   refunds,
   type LedgerEntryKind,
@@ -37,4 +38,5 @@ export {
 } from './consent-events.js';
 export { sessionIntakes, sessionNotes } from './session-records.js';
 export { journalEntries, moodCheckins, practiceLogs, practices } from './tracking.js';
+export { notificationDeliveries } from './notification-deliveries.js';
 export { AUDIT_ACTIONS, auditEvents, type AuditAction, type AuditDetails } from './audit-events.js';

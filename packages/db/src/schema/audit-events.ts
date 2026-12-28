@@ -10,6 +10,8 @@ export const AUDIT_ACTIONS = [
   'account.mfa_factor_removed',
   'account.consent_granted',
   'account.consent_withdrawn',
+  'account.data_exported',
+  'account.deleted',
   'admin.user_looked_up',
   'admin.role_granted',
   'admin.role_revoked',
