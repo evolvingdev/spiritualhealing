@@ -3,6 +3,7 @@ import { mergeIntervals, overlaps, type Interval } from './intervals.js';
 import {
   BOOKING_HORIZON_MS,
   findSlots,
+  isOfferedSlot,
   MINIMUM_BOOKING_NOTICE_MS,
   type Availability,
 } from './slots.js';
@@ -189,5 +190,17 @@ describe('findSlots', () => {
       ...findSlots(always, HOUR_LONG, { ...MONDAY, startsAt: noon }, LONG_BEFORE),
     ];
     expect(starts(halves)).toEqual(starts(whole));
+  });
+});
+
+describe('isOfferedSlot', () => {
+  it('agrees with the slots that are listed', () => {
+    const check = (iso: string) => isOfferedSlot(india(), HOUR_LONG, at(iso), LONG_BEFORE);
+    expect(check('2027-01-04T03:30:00Z')).toBe(true);
+    expect(check('2027-01-04T04:30:00Z')).toBe(true);
+    expect(check('2027-01-04T04:45:00Z')).toBe(false);
+    expect(check('2027-01-04T03:31:00Z')).toBe(false);
+    expect(check('2027-01-04T03:30:00.001Z')).toBe(false);
+    expect(check('2027-01-05T03:30:00Z')).toBe(false);
   });
 });

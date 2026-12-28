@@ -8,6 +8,7 @@ export type SessionId = Brand<string, 'SessionId'>;
 /** Something a practitioner offers, such as a 60-minute reading. */
 export type ServiceId = Brand<string, 'ServiceId'>;
 export type AvailabilityExceptionId = Brand<string, 'AvailabilityExceptionId'>;
+export type BookingId = Brand<string, 'BookingId'>;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,4 +34,9 @@ export function parseServiceId(value: string): ServiceId | null {
 export function parseAvailabilityExceptionId(value: string): AvailabilityExceptionId | null {
   // Branding is the point of this function: the cast is only reached after the format check.
   return isUuid(value) ? (value as AvailabilityExceptionId) : null;
+}
+
+export function parseBookingId(value: string): BookingId | null {
+  // Branding is the point of this function: the cast is only reached after the format check.
+  return isUuid(value) ? (value as BookingId) : null;
 }

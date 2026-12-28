@@ -8,6 +8,8 @@ export const PERMISSIONS = [
   'roles:manage',
   'practice:manage-own',
   'practitioners:moderate',
+  'bookings:manage-own',
+  'bookings:moderate',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -40,9 +42,9 @@ const ACCOUNT_SELF_SERVICE = [
 export const ACCESS_POLICY: AccessPolicy = {
   baselinePermissions: new Set<Permission>([...ACCOUNT_SELF_SERVICE, 'account:manage-profile']),
   rolePermissions: {
-    client: new Set<Permission>(),
+    client: new Set<Permission>(['bookings:manage-own']),
     practitioner: new Set<Permission>(['practice:manage-own']),
-    admin: new Set<Permission>(['roles:manage', 'practitioners:moderate']),
+    admin: new Set<Permission>(['roles:manage', 'practitioners:moderate', 'bookings:moderate']),
   },
   permissionsAllowedBeforeMfa: new Set<Permission>(['account:read-self']),
   permissionsAllowedBeforePolicyAcceptance: new Set<Permission>(ACCOUNT_SELF_SERVICE),

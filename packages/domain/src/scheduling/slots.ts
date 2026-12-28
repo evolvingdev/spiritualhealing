@@ -67,6 +67,17 @@ export function findSlots(
   });
 }
 
+/** Whether a session may start at exactly `startsAt`: the same rules that produce the offered slots. */
+export function isOfferedSlot(
+  availability: Availability,
+  length: SessionLength,
+  startsAt: Date,
+  now: Date,
+): boolean {
+  const instant = { startsAt, endsAt: new Date(startsAt.getTime() + 1) };
+  return findSlots(availability, length, instant, now).length > 0;
+}
+
 function laterOf(a: Date, b: Date): Date {
   return a > b ? a : b;
 }

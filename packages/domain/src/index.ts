@@ -1,10 +1,12 @@
 export {
   isUuid,
   parseAvailabilityExceptionId,
+  parseBookingId,
   parseServiceId,
   parseSessionId,
   parseUserId,
   type AvailabilityExceptionId,
+  type BookingId,
   type ServiceId,
   type SessionId,
   type UserId,
@@ -16,7 +18,26 @@ export {
   type Weekday,
   type WeeklyHours,
 } from './scheduling/weekly-hours.js';
-export { findSlots, type Availability, type SessionLength } from './scheduling/slots.js';
+export {
+  findSlots,
+  isOfferedSlot,
+  type Availability,
+  type SessionLength,
+} from './scheduling/slots.js';
+export {
+  canCancel,
+  canReschedule,
+  canTransition,
+  currentStatus,
+  freeCancellationUntil,
+  MAX_UNPAID_HOLDS_PER_CLIENT,
+  PAYMENT_HOLD_MS,
+  REFUND_CUTOFF_MINUTES,
+  refundOnCancellation,
+  type BookingParty,
+  type BookingState,
+  type BookingStatus,
+} from './bookings/booking-rules.js';
 export {
   findMissingForPublication,
   type PublicationReadiness,
