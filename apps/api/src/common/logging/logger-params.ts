@@ -2,6 +2,7 @@ import type { Params } from 'nestjs-pino';
 import { stdTimeFunctions, type DestinationStream } from 'pino';
 import type { AppConfig } from '../../config/app-config.js';
 import { getOrAssignCorrelationId } from '../http/request-context.js';
+import { errorLogSerializer } from './error-serializer.js';
 
 const SERVICE_NAME = 'api';
 const REDACTED = '[REDACTED]';
@@ -53,7 +54,7 @@ export function createLoggerParams(config: AppConfig, destination?: DestinationS
     timestamp: stdTimeFunctions.isoTime,
     genReqId: getOrAssignCorrelationId,
     redact: { paths: REDACTED_PATHS, censor: REDACTED },
-    serializers: { req: serializeRequest, res: serializeResponse },
+    serializers: { req: serializeRequest, res: serializeResponse, err: errorLogSerializer },
   };
   return { pinoHttp: destination === undefined ? options : [options, destination] };
 }
