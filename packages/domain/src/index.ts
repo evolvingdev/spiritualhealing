@@ -104,3 +104,5 @@ export {
   canWriteIntake,
   type RecordedSession,
 } from './bookings/session-record-rules.js';
+export { addDays, localDate, type CalendarDate } from './tracking/calendar.js';
+export { calculateStreak, type PracticeFrequency, type Streak } from './tracking/streaks.js';

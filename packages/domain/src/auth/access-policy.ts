@@ -12,6 +12,7 @@ export const PERMISSIONS = [
   'bookings:manage-own',
   'bookings:moderate',
   'payouts:manage',
+  'tracking:manage-own',
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -48,7 +49,7 @@ export const ACCESS_POLICY: AccessPolicy = {
     'account:manage-consents',
   ]),
   rolePermissions: {
-    client: new Set<Permission>(['bookings:manage-own']),
+    client: new Set<Permission>(['bookings:manage-own', 'tracking:manage-own']),
     practitioner: new Set<Permission>(['practice:manage-own']),
     admin: new Set<Permission>([
       'roles:manage',
