@@ -193,6 +193,25 @@ describe('findSlots', () => {
   });
 });
 
+describe('sessions across midnight', () => {
+  const lateNight = india({
+    weeklyHours: [
+      { weekday: 1, startMinute: 22 * 60, endMinute: 24 * 60 },
+      { weekday: 2, startMinute: 0, endMinute: 2 * 60 },
+    ],
+  });
+
+  it('can be booked exactly when they are listed', () => {
+    const night = span('2027-01-04T16:30:00Z', '2027-01-04T20:30:00Z');
+    const listed = findSlots(lateNight, HOUR_LONG, night, LONG_BEFORE);
+    // 23:30 in India on Monday, ending on Tuesday.
+    expect(starts(listed)).toContain('2027-01-04T18:00');
+    for (const { startsAt } of listed) {
+      expect(isOfferedSlot(lateNight, HOUR_LONG, startsAt, LONG_BEFORE)).toBe(true);
+    }
+  });
+});
+
 describe('isOfferedSlot', () => {
   it('agrees with the slots that are listed', () => {
     const check = (iso: string) => isOfferedSlot(india(), HOUR_LONG, at(iso), LONG_BEFORE);

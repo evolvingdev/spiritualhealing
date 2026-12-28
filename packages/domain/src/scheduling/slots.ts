@@ -42,11 +42,13 @@ export function findSlots(
   if (bookable.startsAt >= bookable.endsAt) {
     return [];
   }
+  const durationMs = durationMinutes * MINUTE_MS;
+  // A session may start before midnight and end after it, on hours that belong to the next day.
+  const covered = { ...bookable, endsAt: new Date(bookable.endsAt.getTime() + durationMs) };
   const open = mergeIntervals([
-    ...expandWeeklyHours(availability.weeklyHours, availability.timeZone, bookable),
+    ...expandWeeklyHours(availability.weeklyHours, availability.timeZone, covered),
     ...availability.extraHours,
   ]);
-  const durationMs = durationMinutes * MINUTE_MS;
   const occupiedMs = durationMs + bufferMinutes * MINUTE_MS;
 
   return open.flatMap((window) => {
