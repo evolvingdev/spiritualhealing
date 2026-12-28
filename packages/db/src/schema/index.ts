@@ -3,4 +3,15 @@ export { userProfiles, type UserLocaleValue } from './user-profiles.js';
 export { userRoles, type UserRoleValue } from './user-roles.js';
 export { policyAcceptances, type PolicyKindValue } from './policy-acceptances.js';
 export { sessionActivity } from './session-activity.js';
+export {
+  practitionerProfiles,
+  PUBLISHED_PROFILE_CONSTRAINT,
+  type PractitionerProfileStatus,
+} from './practitioner-profiles.js';
+export { practitionerServices } from './practitioner-services.js';
+export {
+  practitionerAvailabilityExceptions,
+  practitionerWeeklyHours,
+  type AvailabilityExceptionKind,
+} from './practitioner-availability.js';
 export { AUDIT_ACTIONS, auditEvents, type AuditAction, type AuditDetails } from './audit-events.js';
