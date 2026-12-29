@@ -41,7 +41,11 @@ describe('admin role management (API)', () => {
         .send({ email: target.email.toUpperCase() });
 
       expect(response.status).toBe(200);
-      expect(response.body).toEqual({ userId: target.userId, roles: ['client'] });
+      expect(response.body).toEqual({
+        userId: target.userId,
+        roles: ['client'],
+        isSuspended: null,
+      });
       expect(managedUserResponseSchema.parse(response.body)).toEqual(response.body);
       const [event] = await fixtures.auditEventsFor(target.userId);
       expect(event).toMatchObject({ action: 'admin.user_looked_up', actor_user_id: admin.userId });
@@ -74,7 +78,11 @@ describe('admin role management (API)', () => {
 
       const granted = await request(server()).put(practitionerRoute(target.userId)).set(asAdmin());
       expect(granted.status).toBe(200);
-      expect(granted.body).toEqual({ userId: target.userId, roles: ['client', 'practitioner'] });
+      expect(granted.body).toEqual({
+        userId: target.userId,
+        roles: ['client', 'practitioner'],
+        isSuspended: null,
+      });
 
       const repeated = await request(server()).put(practitionerRoute(target.userId)).set(asAdmin());
       expect(repeated.status).toBe(200);
@@ -95,7 +103,7 @@ describe('admin role management (API)', () => {
         .set(asAdmin());
 
       expect(revoked.status).toBe(200);
-      expect(revoked.body).toEqual({ userId: target.userId, roles: ['client'] });
+      expect(revoked.body).toEqual({ userId: target.userId, roles: ['client'], isSuspended: null });
       const [event] = await fixtures.auditEventsFor(target.userId);
       expect(event).toMatchObject({
         action: 'admin.role_revoked',

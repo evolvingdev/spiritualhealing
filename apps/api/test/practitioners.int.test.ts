@@ -375,7 +375,13 @@ describe('practitioners (API)', () => {
 
       await call('delete', rolePath, adminToken);
       expect((await call('get', `/practitioners/${slug}`)).status).toBe(404);
-      await call('put', rolePath, adminToken);
+      await call('post', `/admin/practitioners/${identity.userId}/suspend`, adminToken);
+      const granted = await call('put', rolePath, adminToken);
+      // The admin sees at once that the practice is still suspended.
+      expect(granted.body).toMatchObject({ isSuspended: true });
+      const reinstatePath = `/admin/practitioners/${identity.userId}/reinstate`;
+      await call('post', reinstatePath, adminToken);
+      expect((await call('put', rolePath, adminToken)).body).toMatchObject({ isSuspended: false });
       expect((await call('get', `/practitioners/${slug}`)).status).toBe(404);
     });
 

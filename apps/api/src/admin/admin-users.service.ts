@@ -60,6 +60,10 @@ export class AdminUsersService {
   }
 
   private async describe(userId: UserId): Promise<ManagedUserResponse> {
-    return managedUserResponseSchema.parse({ userId, roles: await this.users.findRoles(userId) });
+    const [roles, isSuspended] = await Promise.all([
+      this.users.findRoles(userId),
+      this.users.findIsSuspended(userId),
+    ]);
+    return managedUserResponseSchema.parse({ userId, roles, isSuspended });
   }
 }

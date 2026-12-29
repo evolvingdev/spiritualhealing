@@ -39,6 +39,16 @@ export class AdminUsersRepository {
     return rows.map(({ role }) => role).filter(isRole);
   }
 
+  /** Null when the user has no practitioner profile. */
+  async findIsSuspended(userId: UserId): Promise<boolean | null> {
+    const rows = await this.db
+      .select({ suspendedAt: practitionerProfiles.suspendedAt })
+      .from(practitionerProfiles)
+      .where(eq(practitionerProfiles.userId, userId));
+    const [profile] = rows;
+    return profile === undefined ? null : profile.suspendedAt !== null;
+  }
+
   async recordAuditEvent(event: AuditEvent): Promise<void> {
     await recordAuditEvent(this.db, event);
   }

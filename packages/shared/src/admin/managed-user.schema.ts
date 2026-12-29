@@ -7,10 +7,12 @@ export const userLookupRequestSchema = z.strictObject({ email: emailSchema });
 
 export type UserLookupRequest = z.infer<typeof userLookupRequestSchema>;
 
-/** A user as an admin sees them when managing roles: an ID and roles, nothing more. */
+/** A user as an admin sees them when managing access: no name, contact details or content. */
 export const managedUserResponseSchema = z.strictObject({
   userId: z.uuid(),
   roles: z.array(roleSchema),
+  /** Whether an admin has hidden their practice. Null when they have not set one up. */
+  isSuspended: z.boolean().nullable(),
 });
 
 export type ManagedUserResponse = z.infer<typeof managedUserResponseSchema>;
