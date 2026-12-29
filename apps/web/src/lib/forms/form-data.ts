@@ -43,6 +43,11 @@ export function readTextFields(formData: FormData): Record<string, string> {
   return fields;
 }
 
+/** Every value of a repeated field, such as a group of checkboxes. */
+export function readTextList(formData: FormData, name: string): string[] {
+  return formData.getAll(name).filter((value) => typeof value === 'string');
+}
+
 export type ParsedForm<T> =
   | { readonly success: true; readonly data: T }
   | { readonly success: false; readonly fieldErrors: Record<string, FieldErrorKey> };
@@ -52,8 +57,15 @@ export function parseForm<T>(schema: z.ZodType<T>, formData: FormData): ParsedFo
   return parseFields(schema, readTextFields(formData));
 }
 
-/** The same, for a form whose fields were first shaped into numbers, lists or optional values. */
-export function parseFields<T>(schema: z.ZodType<T>, fields: unknown): ParsedForm<T> {
+/**
+ * The same, for a form whose fields were first shaped into numbers, lists or optional values.
+ * `messages` replaces the general "check this" message of a field that has a better one.
+ */
+export function parseFields<T>(
+  schema: z.ZodType<T>,
+  fields: unknown,
+  messages: Readonly<Record<string, FieldErrorKey>> = {},
+): ParsedForm<T> {
   const result = schema.safeParse(fields);
   if (result.success) {
     return { success: true, data: result.data };
@@ -61,7 +73,8 @@ export function parseFields<T>(schema: z.ZodType<T>, fields: unknown): ParsedFor
   const fieldErrors: Record<string, FieldErrorKey> = {};
   for (const issue of result.error.issues) {
     const field = String(issue.path[0] ?? 'form');
-    fieldErrors[field] ??= fieldErrorKeyFor(issue);
+    const general = fieldErrorKeyFor(issue);
+    fieldErrors[field] ??= general === 'required' ? general : (messages[field] ?? general);
   }
   return { success: false, fieldErrors };
 }

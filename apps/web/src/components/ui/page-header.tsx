@@ -20,13 +20,15 @@ export function PageHeader({ title, description, back, children }: PageHeaderPro
           {back.label}
         </TextLink>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <h1 className="text-3xl font-bold break-words">{title}</h1>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0 flex-1 basis-72">
+          <h1 className="text-3xl font-bold break-words">{title}</h1>
+          {description === undefined ? null : (
+            <p className="mt-2 max-w-prose break-words text-muted-foreground">{description}</p>
+          )}
+        </div>
         {children}
       </div>
-      {description === undefined ? null : (
-        <p className="mt-2 max-w-prose text-muted-foreground">{description}</p>
-      )}
     </div>
   );
 }

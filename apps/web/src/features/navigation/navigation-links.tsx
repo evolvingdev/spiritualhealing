@@ -1,12 +1,13 @@
 'use client';
 
-import { CircleUser, ShieldCheck, type LucideIcon } from 'lucide-react';
+import { BriefcaseBusiness, CircleUser, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/class-names';
 import { isCurrentSection, type NavigationItem } from './navigation';
 
 const ICONS: Readonly<Record<NavigationItem['label'], LucideIcon>> = {
+  practice: BriefcaseBusiness,
   admin: ShieldCheck,
   account: CircleUser,
 };

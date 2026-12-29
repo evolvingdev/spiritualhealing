@@ -22,6 +22,8 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
+  // Development would otherwise print what is passed to server actions, private text included.
+  logging: { serverFunctions: false },
   experimental: {
     // Server actions only accept small form posts; anything larger is not a legitimate request.
     serverActions: { bodySizeLimit: '64kb' },

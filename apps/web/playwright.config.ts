@@ -25,6 +25,8 @@ export default defineConfig({
     channel: 'chrome',
     locale: 'en-IN',
     trace: 'retain-on-failure',
+    // A control that never appears should fail quickly, not use up the whole test.
+    actionTimeout: 15_000,
   },
   webServer: [
     {

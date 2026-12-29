@@ -1,6 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { createConfirmedUser, totpCode, uniqueEmail, uniquePassword } from './local-stack';
+import {
+  createConfirmedUser,
+  grantRole,
+  totpCode,
+  uniqueEmail,
+  uniquePassword,
+} from './local-stack';
 
 /** Fails the test on any WCAG 2.2 A/AA violation axe can detect on the current page. */
 export async function expectNoAccessibilityViolations(page: Page): Promise<void> {
@@ -63,4 +69,15 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+}
+
+/** A new practitioner, past two-step verification and onboarding. Their practice is still empty. */
+export async function signInAsNewPractitioner(page: Page, label: string): Promise<void> {
+  const email = uniqueEmail(label);
+  const password = uniquePassword();
+  await grantRole(await createConfirmedUser(email, password), 'practitioner');
+  await signInWithPassword(page, email, password);
+  await enrollAuthenticator(page);
+  await completeOnboarding(page);
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
 }

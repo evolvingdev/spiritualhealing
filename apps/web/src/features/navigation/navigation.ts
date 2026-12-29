@@ -14,6 +14,7 @@ interface NavigationRule extends NavigationItem {
 }
 
 const RULES: readonly NavigationRule[] = [
+  { href: '/practice', label: 'practice', roles: ['practitioner'] },
   { href: '/admin/practitioners', label: 'admin', roles: ['admin'] },
   { href: '/account', label: 'account', roles: null },
 ];

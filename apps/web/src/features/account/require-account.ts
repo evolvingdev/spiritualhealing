@@ -1,5 +1,5 @@
 import type { MeResponse } from '@spiritualhealing/shared';
-import { redirect as redirectTo } from 'next/navigation';
+import { notFound, redirect as redirectTo } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 import { redirect } from '@/i18n/navigation';
 import { getMe } from './account-queries';
@@ -40,4 +40,19 @@ export async function requireAccount({
     return redirect({ href: { pathname: '/onboarding', query: { next: returnTo } }, locale });
   }
   return me.data;
+}
+
+/**
+ * The same, for a section that belongs to one role. Everyone else sees the not-found page. Hiding
+ * it is a courtesy; the API refuses them regardless.
+ */
+export async function requireRole(
+  role: MeResponse['roles'][number],
+  returnTo: string,
+): Promise<MeResponse> {
+  const me = await requireAccount({ returnTo });
+  if (!me.roles.includes(role)) {
+    notFound();
+  }
+  return me;
 }

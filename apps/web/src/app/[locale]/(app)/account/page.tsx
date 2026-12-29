@@ -1,11 +1,10 @@
-import { ChevronRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Card, CardTitle } from '@/components/ui/card';
+import { LinkCard } from '@/components/ui/link-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { getSignedInEmail } from '@/features/account/account-queries';
 import { requireAccount } from '@/features/account/require-account';
-import { Link } from '@/i18n/navigation';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Account');
@@ -30,16 +29,7 @@ export default async function AccountPage() {
         <ul className="grid gap-4 sm:grid-cols-2">
           {links.map(({ href, title, description }) => (
             <li key={href}>
-              <Link
-                href={href}
-                className="flex h-full items-center justify-between gap-4 rounded-card bg-surface p-6 shadow-card hover:bg-muted"
-              >
-                <span>
-                  <span className="block text-lg font-semibold">{title}</span>
-                  <span className="mt-1 block text-muted-foreground">{description}</span>
-                </span>
-                <ChevronRight aria-hidden="true" className="size-5 shrink-0" />
-              </Link>
+              <LinkCard href={href} title={title} description={description} />
             </li>
           ))}
         </ul>
