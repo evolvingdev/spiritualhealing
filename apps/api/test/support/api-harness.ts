@@ -1,6 +1,10 @@
 import type { Server } from 'node:http';
 import type { Role } from '@spiritualhealing/domain';
-import { CURRENT_CONSENT_VERSIONS, type ConsentPurposeDto } from '@spiritualhealing/shared';
+import {
+  CURRENT_CONSENT_VERSIONS,
+  type ClientBooking,
+  type ConsentPurposeDto,
+} from '@spiritualhealing/shared';
 import request, { type Response } from 'supertest';
 import { expect } from 'vitest';
 import { IdentityFixtures, type TestIdentity } from './identity-fixtures.js';
@@ -118,6 +122,18 @@ export class ApiHarness {
     const version = CURRENT_CONSENT_VERSIONS[purpose];
     const granted = await this.call('put', `/me/consents/${purpose}`, token, { version });
     expect(granted.status).toBe(204);
+  };
+
+  /** Cancels as the web app does: saying what the client was told would happen. */
+  readonly cancelOwn = async (path: string, token: string): Promise<Response> => {
+    const booking = (await this.call('get', path, token)).body as ClientBooking;
+    const isRefundable =
+      booking.status === 'confirmed' &&
+      this.testApp.clock.now() <= new Date(booking.freeCancellationUntil);
+    return this.call('post', `${path}/cancel`, token, {
+      expectedStatus: booking.status === 'pending_payment' ? 'pending_payment' : 'confirmed',
+      expectedRefundMinor: isRefundable ? booking.priceMinor : 0,
+    });
   };
 
   /** `hour` o'clock in India, on the UTC date `days` from now. */

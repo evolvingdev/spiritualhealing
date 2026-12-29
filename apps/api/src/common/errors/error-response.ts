@@ -21,6 +21,7 @@ const PUBLIC_ERROR_MESSAGES: Readonly<Record<ErrorCode, string>> = {
   profile_incomplete: 'Please complete your profile first.',
   slot_unavailable: 'That time is no longer available. Please choose another.',
   invalid_booking_state: 'This booking can no longer be changed in that way.',
+  booking_changed: 'This booking has just changed. Please look at it again.',
   idempotency_key_reused: 'This request was already used for something else. Please try again.',
   payment_verification_failed: 'The payment could not be verified.',
   payout_exceeds_due: 'That is more than the practitioner is owed.',

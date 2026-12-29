@@ -227,7 +227,7 @@ describe('a person’s rights over their data (API)', () => {
       ]);
       const booking = await hold(client, practitioner.serviceId);
       await pay(client, booking.id);
-      await call('post', `/bookings/${booking.id}/cancel`, client.token);
+      await api.cancelOwn(`/bookings/${booking.id}`, client.token);
       expect((await call('delete', '/me', client.token)).status).toBe(409);
     });
 

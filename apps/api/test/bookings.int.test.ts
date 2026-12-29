@@ -288,7 +288,7 @@ describe('bookings (API)', () => {
   describe('cancelling', () => {
     it('refunds a client in full up to 24 hours before, once', async () => {
       const { client, practitioner, path, booking } = await confirmed();
-      const cancelled = await call('post', `${path}/cancel`, client.token);
+      const cancelled = await api.cancelOwn(path, client.token);
       expect(cancelled.status).toBe(200);
       expect(cancelled.body).toMatchObject({
         status: 'cancelled',
@@ -296,7 +296,7 @@ describe('bookings (API)', () => {
         refundMinor: SERVICE.priceMinor,
         meetingUrl: null,
       });
-      expect((await call('post', `${path}/cancel`, client.token)).body).toEqual(cancelled.body);
+      expect((await api.cancelOwn(path, client.token)).body).toEqual(cancelled.body);
 
       const other = await api.readyClient();
       expect((await book(other, practitioner, new Date(booking.startsAt))).status).toBe(201);
@@ -305,14 +305,38 @@ describe('bookings (API)', () => {
     it('refunds nothing inside 24 hours, and stops once the session starts', async () => {
       const { client, path, booking } = await confirmed();
       await fixtures.shiftBooking(booking.id, new Date(Date.now() + 23 * HOUR_MS));
-      const late = await call('post', `${path}/cancel`, client.token);
+      const late = await api.cancelOwn(path, client.token);
       expect(late.body).toMatchObject({ status: 'cancelled', refundMinor: 0 });
 
       const started = await confirmed();
       await fixtures.shiftBooking(started.booking.id, new Date(Date.now() - 60_000));
-      const tooLate = await call('post', `${started.path}/cancel`, started.client.token);
+      const tooLate = await api.cancelOwn(started.path, started.client.token);
       expect(tooLate.status).toBe(409);
       expectErrorEnvelope(tooLate.body, 'invalid_booking_state');
+    });
+
+    it('never cancels on what the client was told before something changed', async () => {
+      const { client, path, booking } = await confirmed();
+      const cancel = (expectedStatus: string, expectedRefundMinor: number) =>
+        call('post', `${path}/cancel`, client.token, { expectedStatus, expectedRefundMinor });
+
+      // The page still said "not paid yet": the payment has arrived since.
+      const stale = await cancel('pending_payment', 0);
+      expect(stale.status).toBe(409);
+      expectErrorEnvelope(stale.body, 'booking_changed');
+
+      // The page still promised the money back: the deadline has passed since.
+      await fixtures.shiftBooking(booking.id, new Date(Date.now() + 23 * HOUR_MS));
+      const tooLate = await cancel('confirmed', booking.priceMinor);
+      expectErrorEnvelope(tooLate.body, 'booking_changed');
+      expect(await fixtures.bookingStatus(booking.id)).toBe('confirmed');
+
+      // Told the truth, the client may still go ahead. Saying nothing is not enough.
+      expect((await call('post', `${path}/cancel`, client.token)).status).toBe(400);
+      expect((await cancel('confirmed', 0)).body).toMatchObject({
+        status: 'cancelled',
+        refundMinor: 0,
+      });
     });
 
     it('always refunds in full when the practitioner cancels', async () => {
@@ -320,7 +344,7 @@ describe('bookings (API)', () => {
       await fixtures.shiftBooking(booking.id, new Date(Date.now() + HOUR_MS));
       const response = await call('post', `/practitioner${path}/cancel`, practitioner.token);
       expect(response.body).toMatchObject({ cancelledBy: 'practitioner', refundMinor: 150_000 });
-      expect((await call('post', `${path}/cancel`, client.token)).status).toBe(409);
+      expect((await api.cancelOwn(path, client.token)).status).toBe(409);
     });
 
     it('lets an admin cancel a no-show with a full refund, audited once', async () => {
@@ -524,7 +548,7 @@ describe('bookings (API)', () => {
       const startsAt = api.indianTime(8, 9).toISOString();
       const attempts = [
         await call('get', path, client.token),
-        await call('post', `${path}/cancel`, client.token),
+        await api.cancelOwn(path, client.token),
         await call('post', `${path}/reschedule`, client.token, { startsAt }),
         await call('get', `/practitioner${path}`, practitioner.token),
         await call('post', `/practitioner${path}/cancel`, practitioner.token),

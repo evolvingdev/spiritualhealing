@@ -14,6 +14,7 @@ import {
   clientBookingListSchema,
   clientBookingSchema,
   type BookingListQuery,
+  type CancelBookingRequest,
   type ClientBooking,
   type ClientBookingList,
   type CreateBookingRequest,
@@ -103,8 +104,13 @@ export class ClientBookingsService {
     );
   }
 
-  async cancel(auth: AuthContext, bookingId: BookingId): Promise<ClientBooking> {
-    await this.cancellation.cancel(ownBookings(auth), bookingId, 'client');
+  /** Cancels only on what the client was told: paid or not, and how much comes back. */
+  async cancel(
+    auth: AuthContext,
+    bookingId: BookingId,
+    expected: CancelBookingRequest,
+  ): Promise<ClientBooking> {
+    await this.cancellation.cancel(ownBookings(auth), bookingId, 'client', { expected });
     return this.get(auth, bookingId);
   }
 

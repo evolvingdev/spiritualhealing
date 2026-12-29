@@ -409,7 +409,7 @@ describe('payments (API)', () => {
   describe('refunds', () => {
     it('follow a cancellation automatically, once, even if Razorpay fails halfway', async () => {
       const { id, path, client, payment } = await paid();
-      expect((await call('post', `${path}/cancel`, client.token)).status).toBe(200);
+      expect((await api.cancelOwn(path, client.token)).status).toBe(200);
       expect(await fixtures.countJobs('bookings.refund', id)).toBe(1);
 
       provider().failNext();
@@ -434,7 +434,7 @@ describe('payments (API)', () => {
 
     it('stay pending until Razorpay has processed them', async () => {
       const { id, path, client } = await paid();
-      await call('post', `${path}/cancel`, client.token);
+      await api.cancelOwn(path, client.token);
       provider().refundStatus = 'pending';
       await refund(id);
       expect(await paymentOf(id)).toMatchObject({ refund_status: 'pending' });
@@ -449,7 +449,7 @@ describe('payments (API)', () => {
     it('do not happen when the client cancels inside 24 hours', async () => {
       const { id, path, client, payment } = await paid();
       await fixtures.shiftBooking(id, new Date(Date.now() + HOUR_MS));
-      await call('post', `${path}/cancel`, client.token);
+      await api.cancelOwn(path, client.token);
       await refund(id);
       expect(await fixtures.countJobs('bookings.refund', id)).toBe(0);
       expect(provider().refundsOf(payment.id)).toEqual([]);
@@ -457,7 +457,7 @@ describe('payments (API)', () => {
 
     it('are looked at again every night if they got stuck, like unfinished payments', async () => {
       const stuckRefund = await paid();
-      await call('post', `${stuckRefund.path}/cancel`, stuckRefund.client.token);
+      await api.cancelOwn(stuckRefund.path, stuckRefund.client.token);
       provider().failNext();
       await expect(refund(stuckRefund.id)).rejects.toThrow();
       const unfinished = await checkingOut();
@@ -476,7 +476,7 @@ describe('payments (API)', () => {
       const overdue = await paid();
       await fixtures.shiftBooking(overdue.id, new Date(Date.now() - 3 * DAY_MS));
       const unrefunded = await paid();
-      await call('post', `${unrefunded.path}/cancel`, unrefunded.client.token);
+      await api.cancelOwn(unrefunded.path, unrefunded.client.token);
       const settleJobs = await fixtures.countJobs('payments.settle-booking', overdue.id);
       const refundJobs = await fixtures.countJobs('bookings.refund', unrefunded.id);
 
@@ -515,7 +515,7 @@ describe('payments (API)', () => {
     it('still pays the practitioner when the client cancelled too late', async () => {
       const { id, path, client } = await paid();
       await fixtures.shiftBooking(id, new Date(Date.now() + HOUR_MS));
-      await call('post', `${path}/cancel`, client.token);
+      await api.cancelOwn(path, client.token);
       await fixtures.shiftBooking(id, new Date(Date.now() - 2 * DAY_MS));
       await settle(id);
       expect(await fixtures.bookingStatus(id)).toBe('cancelled');

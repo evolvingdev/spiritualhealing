@@ -76,7 +76,7 @@ describe('emails about bookings', () => {
       startsAt: api.indianTime(8, 9).toISOString(),
     });
     expect(await fixtures.countJobs('bookings.notify', id)).toBe(12);
-    await call('post', `${path}/cancel`, client.token);
+    await api.cancelOwn(path, client.token);
     expect(await fixtures.countJobs('bookings.notify', id)).toBe(14);
   });
 
@@ -111,7 +111,7 @@ describe('emails about bookings', () => {
   it('never bring old news', async () => {
     const { id, client, path } = await paid();
     await notify(id, 'reminder_day_before', 'client');
-    await call('post', `${path}/cancel`, client.token);
+    await api.cancelOwn(path, client.token);
     await notify(id, 'confirmed', 'client');
     await notify(id, 'reminder_hour_before', 'client');
     expect(inbox(client.identity.email)).toEqual([]);
@@ -137,7 +137,7 @@ describe('emails about bookings', () => {
 
   it('confirm a refund to the client only, once it has really been made', async () => {
     const { id, client, path } = await paid();
-    await call('post', `${path}/cancel`, client.token);
+    await api.cancelOwn(path, client.token);
     const before = await fixtures.countJobs('bookings.notify', id);
     const bookingId = parseBookingId(id);
     if (bookingId !== null) {

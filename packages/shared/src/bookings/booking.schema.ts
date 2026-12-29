@@ -33,6 +33,17 @@ export const rescheduleBookingRequestSchema = z.strictObject({
 
 export type RescheduleBookingRequest = z.infer<typeof rescheduleBookingRequestSchema>;
 
+/**
+ * Body of `POST /api/v1/bookings/:id/cancel`: what the client was told before deciding. If a
+ * payment has arrived or the refund deadline has passed since, nothing is cancelled.
+ */
+export const cancelBookingRequestSchema = z.strictObject({
+  expectedStatus: z.enum(['pending_payment', 'confirmed']),
+  expectedRefundMinor: z.number().int().min(0),
+});
+
+export type CancelBookingRequest = z.infer<typeof cancelBookingRequestSchema>;
+
 /** `upcoming` is soonest first and includes a session in progress; `past` is latest first. */
 export const bookingListQuerySchema = z.strictObject({
   period: z.enum(['upcoming', 'past']).default('upcoming'),

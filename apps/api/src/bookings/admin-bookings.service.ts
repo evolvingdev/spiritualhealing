@@ -72,14 +72,16 @@ export class AdminBookingsService {
     bookingId: BookingId,
     correlationId: string,
   ): Promise<AdminBooking> {
-    await this.cancellation.cancel(EVERYONE, bookingId, 'admin', async (store, booking) => {
-      await recordAuditEvent(store.executor, {
-        action: 'admin.booking_cancelled',
-        actorUserId: admin.userId,
-        targetUserId: booking.clientId,
-        correlationId,
-        details: { bookingId },
-      });
+    await this.cancellation.cancel(EVERYONE, bookingId, 'admin', {
+      onCancelled: async (store, booking) => {
+        await recordAuditEvent(store.executor, {
+          action: 'admin.booking_cancelled',
+          actorUserId: admin.userId,
+          targetUserId: booking.clientId,
+          correlationId,
+          details: { bookingId },
+        });
+      },
     });
     const booking = await this.bookings.reads.find(EVERYONE, bookingId);
     if (booking === null) {

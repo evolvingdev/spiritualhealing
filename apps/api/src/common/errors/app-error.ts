@@ -121,6 +121,13 @@ export class InvalidBookingStateError extends AppError {
   }
 }
 
+/** The caller decided on information about a booking that is no longer true. */
+export class BookingChangedError extends AppError {
+  constructor(internalMessage: string) {
+    super(HTTP_CONFLICT, 'booking_changed', internalMessage);
+  }
+}
+
 /** The same idempotency key arrived with different details. */
 export class IdempotencyKeyReusedError extends AppError {
   constructor() {

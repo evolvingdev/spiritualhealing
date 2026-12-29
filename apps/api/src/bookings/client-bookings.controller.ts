@@ -14,9 +14,11 @@ import {
   bookingListQuerySchema,
   clientBookingListSchema,
   clientBookingSchema,
+  cancelBookingRequestSchema,
   createBookingRequestSchema,
   rescheduleBookingRequestSchema,
   type BookingListQuery,
+  type CancelBookingRequest,
   type ClientBooking,
   type ClientBookingList,
   type CreateBookingRequest,
@@ -86,14 +88,16 @@ export class ClientBookingsController {
   @AccountRateLimit(ACCOUNT_RATE_LIMITS.standard)
   @ApiContract({
     summary: 'Cancel a booking (refunded in full up to 24 hours before)',
+    body: cancelBookingRequestSchema,
     status: HttpStatus.OK,
     response: clientBookingSchema,
   })
   cancelBooking(
     @CurrentAuth() auth: AuthContext,
     @Param('bookingId', new ParseIdPipe(parseBookingId)) bookingId: BookingId,
+    @Body(new ZodValidationPipe(cancelBookingRequestSchema)) body: CancelBookingRequest,
   ): Promise<ClientBooking> {
-    return this.bookings.cancel(auth, bookingId);
+    return this.bookings.cancel(auth, bookingId, body);
   }
 
   @Post(':bookingId/reschedule')
