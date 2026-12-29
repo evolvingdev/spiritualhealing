@@ -71,8 +71,9 @@ function Loading() {
   return (
     <div role="status" className="space-y-4">
       <span className="sr-only">{t('loading')}</span>
-      <Skeleton className="h-6 w-64" />
-      <Skeleton className="h-56" />
+      <Skeleton className="h-6 w-64 max-w-full" />
+      {/* About as tall as a month of days and one day's times, so the page does not jump. */}
+      <Skeleton className="h-160 sm:h-96" />
     </div>
   );
 }

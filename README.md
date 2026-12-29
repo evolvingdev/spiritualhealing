@@ -1,17 +1,18 @@
 # Spiriteal
 
-A web application where people look after their spiritual wellbeing and, as the product grows, book sessions with practitioners. It stores sensitive personal data, so security and privacy rules apply to every change (see `CLAUDE.md`).
+A web application where people book online sessions with spiritual practitioners, and keep a private journal, mood check-ins and daily practices. It stores sensitive personal data, so security and privacy rules apply to every change (see `CLAUDE.md`).
 
-**Status:** early development. The authentication and account module is complete across web and API:
+**Status:** early development, not launched. Everything below works across web and API, in English and Hindi:
 
-- email and password, emailed codes, and Google (once configured);
-- authenticator-app MFA;
-- consent and an 18+ check at sign-up;
-- session timeouts and re-authentication;
-- admin role management;
-- English and Hindi.
+- **Accounts:** email and password, emailed codes, and Google (once configured); authenticator-app MFA; an 18+ check and consent at sign-up; session timeouts and re-authentication.
+- **Practitioners:** public profiles, services, weekly hours with exceptions, sessions and earnings.
+- **Booking:** free times on the visitor's own clock, a 15-minute hold, payment through Razorpay, moving, cancelling, refunds and receipts.
+- **Before and after a session:** what a client shares, and a practitioner's notes, each encrypted and under separate consent.
+- **For oneself:** journal, mood check-ins and practices with streaks, encrypted and readable only by their owner.
+- **Administration:** practitioner access, bookings and payouts.
+- **Privacy:** consent that can be withdrawn, a download of one's data, and account deletion.
 
-The API also covers practitioner profiles, services and free times; bookings with holds, rescheduling and cancellation; and Razorpay payments, refunds, earnings and payouts. These have no web screens yet. Intake answers and session notes are encrypted field by field, under separate consent. So are the self-tracking journal, mood check-ins and practices, which only their owner can read. Emails about bookings, data export and account deletion are in place too.
+Still missing before a launch: a Razorpay account and a real test payment, hosting, automated checks on GitHub, and legal and Hindi review.
 
 ## Repository layout
 

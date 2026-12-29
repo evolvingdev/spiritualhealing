@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { DetailsList } from '@/components/ui/details-list';
@@ -54,11 +54,10 @@ export default async function ReschedulePage({ params, searchParams }: Reschedul
     );
   }
   const query = await searchParams;
-  const start = firstValue(query.start);
-  const slot = await findChosenSlot(practitioner.slug, serviceId, start);
-  const isTaken =
-    (await readNotice(searchParams, ['taken'])) !== null || (start !== undefined && slot === null);
-  if (slot !== null) {
+  const choice = await findChosenSlot(practitioner.slug, serviceId, firstValue(query.start));
+  const isTaken = choice.state === 'taken' || (await readNotice(searchParams, ['taken'])) !== null;
+  if (choice.state === 'free') {
+    const { slot } = choice;
     const lengthMs = Date.parse(booking.endsAt) - Date.parse(booking.startsAt);
     const endsAt = new Date(Date.parse(slot.startsAt) + lengthMs);
     return (
@@ -84,7 +83,7 @@ export default async function ReschedulePage({ params, searchParams }: Reschedul
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title={t('moveTitle')} description={t('moveOnce')} back={back} />
-      {isTaken ? <Alert tone="error">{t('taken')}</Alert> : null}
+      {isTaken ? <AnnouncedAlert tone="error">{t('taken')}</AnnouncedAlert> : null}
       <Card>
         <SlotChooser
           slug={practitioner.slug}

@@ -8,21 +8,28 @@ export interface ChosenSlot {
   readonly startsAt: string;
   readonly endsAt: string;
   readonly refundCutoffMinutes: number;
-  readonly practitionerTimeZone: string;
 }
 
+/** `taken` also covers what never was a free time. `unknown`: the API could not be asked. */
+export type SlotChoice =
+  | { readonly state: 'none' | 'taken' | 'unknown' }
+  | { readonly state: 'free'; readonly slot: ChosenSlot };
+
 /**
- * The time in `?start=`, if it is still free. Null if it is not, or never was one: the visitor
- * then chooses again. The API checks once more when the booking is made.
+ * The time in `?start=`, and whether it is still free. If not, the visitor chooses again. The API
+ * checks once more when the booking is made.
  */
 export async function findChosenSlot(
   slug: string,
   serviceId: string,
   start: string | undefined,
-): Promise<ChosenSlot | null> {
+): Promise<SlotChoice> {
+  if (start === undefined) {
+    return { state: 'none' };
+  }
   const parsed = startSchema.safeParse(start);
   if (!parsed.success) {
-    return null;
+    return { state: 'taken' };
   }
   const startsAt = new Date(parsed.data);
   const result = await listSlots(slug, serviceId, {
@@ -30,15 +37,14 @@ export async function findChosenSlot(
     endsAt: new Date(startsAt.getTime() + MINUTE_MS),
   });
   if (!result.ok) {
-    return null;
+    return { state: 'unknown' };
   }
   const slot = result.data.slots.find((free) => Date.parse(free.startsAt) === startsAt.getTime());
   return slot === undefined
-    ? null
+    ? { state: 'taken' }
     : {
-        ...slot,
-        refundCutoffMinutes: result.data.refundCutoffMinutes,
-        practitionerTimeZone: result.data.timeZone,
+        state: 'free',
+        slot: { ...slot, refundCutoffMinutes: result.data.refundCutoffMinutes },
       };
 }
 

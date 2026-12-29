@@ -57,6 +57,7 @@ const API_ERROR_KEYS: Readonly<Record<ApiErrorCode, ErrorKey>> = {
   profile_incomplete: 'profile_incomplete',
   slot_unavailable: 'slot_unavailable',
   invalid_booking_state: 'invalid_booking_state',
+  booking_changed: 'booking_changed',
   idempotency_key_reused: 'idempotency_key_reused',
   payment_verification_failed: 'payment_verification_failed',
   payout_exceeds_due: 'payout_exceeds_due',

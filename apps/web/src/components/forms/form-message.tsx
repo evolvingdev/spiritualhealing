@@ -1,29 +1,30 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef } from 'react';
-import { Alert } from '@/components/ui/alert';
+import type { ReactNode } from 'react';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import type { ActionState } from '@/lib/forms/action-state';
 
-/**
- * The form-level outcome of an action. An error takes focus so keyboard and screen-reader users
- * learn about it at once; field errors are shown next to their fields.
- */
+/** Why an action failed. Problems with single fields are shown next to those fields. */
 export function FormError({ state }: { readonly state: ActionState }) {
   const t = useTranslations('Errors');
-  const ref = useRef<HTMLDivElement>(null);
-  const error = state.status === 'error' ? state.error : null;
-  useEffect(() => {
-    if (error !== null) {
-      ref.current?.querySelector<HTMLElement>('[role="alert"]')?.focus();
-    }
-  }, [error, state]);
-  if (error === null) {
-    return null;
-  }
-  return (
-    <div ref={ref}>
-      <Alert tone="error">{t(error)}</Alert>
-    </div>
-  );
+  return state.status === 'error' ? (
+    <AnnouncedAlert tone="error" occasion={state}>
+      {t(state.error)}
+    </AnnouncedAlert>
+  ) : null;
+}
+
+export interface FormSuccessProps {
+  readonly state: ActionState;
+  readonly children: ReactNode;
+}
+
+/** Says that an action worked, while its form stays on the page. */
+export function FormSuccess({ state, children }: FormSuccessProps) {
+  return state.status === 'success' ? (
+    <AnnouncedAlert tone="success" occasion={state}>
+      {children}
+    </AnnouncedAlert>
+  ) : null;
 }

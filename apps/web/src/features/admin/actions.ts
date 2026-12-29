@@ -17,6 +17,8 @@ const moderationSchema = z.object({ userId: z.uuid(), change: z.enum(['suspend',
 
 export type AdminUserState = ActionState<'found' | 'granted' | 'revoked'> & {
   readonly user?: ManagedUserResponse;
+  /** Different for every answer, so that a new lookup replaces what was changed before it. */
+  readonly answerId?: string;
 };
 
 function withUser(
@@ -30,7 +32,13 @@ function withUser(
     const failure = actionError(errorKeyForApiFailure(result), { values: { email } });
     return previousUser === undefined ? failure : { ...failure, user: previousUser };
   }
-  return { status: 'success', message, values: { email }, user: result.data };
+  return {
+    status: 'success',
+    message,
+    values: { email },
+    user: result.data,
+    answerId: crypto.randomUUID(),
+  };
 }
 
 /** The email goes to the API in a POST body, never a URL. The API audits every lookup. */

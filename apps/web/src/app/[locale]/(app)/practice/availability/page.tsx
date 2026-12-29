@@ -2,6 +2,7 @@ import type { AvailabilityExceptionResponse } from '@spiritualhealing/shared';
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { SubmitButton } from '@/components/forms/submit-button';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
 import { requireRole } from '@/features/account/require-account';
@@ -14,14 +15,21 @@ import {
   requirePracticeProfile,
 } from '@/features/practice/practice-queries';
 import { ClientMessages } from '@/i18n/client-messages';
+import { readNotice } from '@/lib/notice';
+import type { SearchParams } from '@/lib/search-params';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('PracticeAvailability');
   return { title: t('title') };
 }
 
-export default async function PracticeAvailabilityPage() {
+export default async function PracticeAvailabilityPage({
+  searchParams,
+}: {
+  readonly searchParams: SearchParams;
+}) {
   await requireRole('practitioner', '/practice/availability');
+  const notice = await readNotice(searchParams, ['exceptionRemoved', 'exceptionNotRemoved']);
   const { timeZone } = await requirePracticeProfile();
   const [hours, exceptions] = await Promise.all([getWeeklyHours(), listAvailabilityExceptions()]);
   const t = await getTranslations('PracticeAvailability');
@@ -43,6 +51,15 @@ export default async function PracticeAvailabilityPage() {
         <Card aria-labelledby="exceptions-title">
           <CardTitle id="exceptions-title">{t('exceptionsTitle')}</CardTitle>
           <CardDescription>{t('exceptionsDescription')}</CardDescription>
+          {notice === null ? null : (
+            <AnnouncedAlert
+              tone={notice === 'exceptionRemoved' ? 'success' : 'error'}
+              occasion={exceptions}
+              className="mt-4"
+            >
+              {t(notice)}
+            </AnnouncedAlert>
+          )}
           <Exceptions exceptions={exceptions} timeZone={timeZone} />
           <div className="mt-6 border-t border-border pt-6">
             <ExceptionForm />

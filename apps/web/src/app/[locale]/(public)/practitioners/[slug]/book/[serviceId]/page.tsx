@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Detail, DetailsList } from '@/components/ui/details-list';
@@ -10,9 +10,9 @@ import { getMe } from '@/features/account/account-queries';
 import { requireAccount } from '@/features/account/require-account';
 import { findViewerTimeZone } from '@/features/account/viewer-time-zone';
 import { findChosenSlot, refundDeadline, type ChosenSlot } from '@/features/bookings/chosen-slot';
-import { WhenDetail } from '@/features/bookings/components/booking-summary';
 import { CreateBookingForm } from '@/features/bookings/components/confirm-forms';
 import { SlotChooser } from '@/features/bookings/components/slot-chooser';
+import { SlotTerms } from '@/features/bookings/components/slot-terms';
 import { getPractitioner, getService } from '@/features/directory/directory-queries';
 import { ClientMessages } from '@/i18n/client-messages';
 import { Link } from '@/i18n/navigation';
@@ -40,10 +40,8 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
     getPractitioner(slug),
     getService(slug, serviceId),
   ]);
-  const start = firstValue(query.start);
-  const slot = await findChosenSlot(slug, serviceId, start);
-  const isTaken =
-    (await readNotice(searchParams, ['taken'])) !== null || (start !== undefined && slot === null);
+  const choice = await findChosenSlot(slug, serviceId, firstValue(query.start));
+  const isTaken = choice.state === 'taken' || (await readNotice(searchParams, ['taken'])) !== null;
   const t = await getTranslations('Booking');
   const format = await getFormatter();
   const terms = t('serviceTerms', {
@@ -51,10 +49,10 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
     price: formatMoney(format, service.priceMinor),
     minutes: service.durationMinutes,
   });
-  if (slot !== null) {
+  if (choice.state === 'free') {
     return (
       <Review
-        slot={slot}
+        slot={choice.slot}
         pathname={pathname}
         serviceId={serviceId}
         serviceTitle={service.title}
@@ -70,7 +68,7 @@ export default async function BookPage({ params, searchParams }: BookPageProps) 
         description={terms}
         back={{ href: `/practitioners/${slug}`, label: t('backToPractitioner') }}
       />
-      {isTaken ? <Alert tone="error">{t('taken')}</Alert> : null}
+      {isTaken ? <AnnouncedAlert tone="error">{t('taken')}</AnnouncedAlert> : null}
       <Card>
         <SlotChooser
           slug={slug}
@@ -110,7 +108,7 @@ async function Review({
     // Finish verification or the terms now, rather than have the booking refused afterwards.
     await requireAccount({ returnTo });
   }
-  const timeZone = (await findViewerTimeZone()) ?? slot.practitionerTimeZone;
+  const deadline = refundDeadline(slot);
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title={t('reviewTitle')} description={t('reviewDescription')} />
@@ -118,9 +116,14 @@ async function Review({
         <DetailsList>
           <Detail name={t('session')}>{serviceTitle}</Detail>
           <Detail name={t('practitioner')}>{practitionerName}</Detail>
-          <WhenDetail session={slot} timeZone={timeZone} />
           <Detail name={t('price')}>{price}</Detail>
-          <RefundDetail slot={slot} timeZone={timeZone} />
+          <ClientMessages namespaces={['Booking']}>
+            <SlotTerms
+              session={slot}
+              refundDeadline={deadline?.toISOString() ?? null}
+              timeZone={await findViewerTimeZone()}
+            />
+          </ClientMessages>
         </DetailsList>
         {isSignedOut ? (
           <div className="space-y-3">
@@ -153,30 +156,5 @@ async function Review({
         </p>
       </Card>
     </div>
-  );
-}
-
-async function RefundDetail({
-  slot,
-  timeZone,
-}: {
-  readonly slot: ChosenSlot;
-  readonly timeZone: string;
-}) {
-  const t = await getTranslations('Booking');
-  const format = await getFormatter();
-  const deadline = refundDeadline(slot);
-  return (
-    <Detail name={t('cancelling')}>
-      {deadline === null
-        ? t('noRefundSoon')
-        : t('refundUntil', {
-            deadline: format.dateTime(deadline, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-              timeZone,
-            }),
-          })}
-    </Detail>
   );
 }

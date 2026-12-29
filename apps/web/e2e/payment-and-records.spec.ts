@@ -4,15 +4,21 @@ import {
   arrangePractice,
   arrangePractitioner,
   arrangeProfile,
+  confirmHeldBooking,
   countRecordViews,
   indianTime,
 } from './support/arrange';
 import {
+  completeOnboarding,
+  expectAnnounced,
   expectNoAccessibilityViolations,
   expectNoSidewaysScroll,
   signInAsNewMember,
   signInAsNewPractitioner,
+  signInWithPassword,
+  signOut,
 } from './support/flows';
+import { createConfirmedUser, uniqueEmail, uniquePassword } from './support/local-stack';
 import { expect, test } from './support/test';
 
 const INDIA = 'Asia/Kolkata';
@@ -24,7 +30,11 @@ const INDIA = 'Asia/Kolkata';
 test('only the payment page lets Razorpay in', async ({ page, request }) => {
   await page.route('https://checkout.razorpay.com/**', (route) => route.abort());
   const practitioner = await arrangePractitioner('Kavya Nair');
-  const { userId } = await signInAsNewMember(page, 'payer');
+  const email = uniqueEmail('payer');
+  const password = uniquePassword();
+  const userId = await createConfirmedUser(email, password);
+  await signInWithPassword(page, email, password);
+  await completeOnboarding(page);
   await arrangeProfile(userId, 'Sam Rivers', INDIA);
   const start = indianTime(5, 12).toISOString();
   await page.goto(
@@ -65,6 +75,35 @@ test('only the payment page lets Razorpay in', async ({ page, request }) => {
   // Leaving was a full page load, so the wider policy is gone from this tab.
   expect(await page.evaluate(() => performance.getEntriesByType('navigation').length)).toBe(1);
   await expect(page.getByRole('link', { name: 'Pay ₹1,500' })).toHaveAttribute('href', payPath);
+
+  await test.step('signing in on the way there still loads the page with its own policy', async () => {
+    await signOut(page);
+    await page.goto(payPath);
+    await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+    await page.getByLabel('Email address').fill(email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'Pay for your session' })).toBeVisible();
+    await page.waitForFunction(
+      (path) =>
+        performance
+          .getEntriesByType('navigation')
+          .some(({ name }) => new URL(name).pathname === path),
+      payPath,
+    );
+  });
+
+  await test.step('a page from before the payment cannot cancel the paid booking', async () => {
+    await page.goto(bookingPath);
+    await page.getByRole('button', { name: 'Cancel booking' }).click();
+    await expect(page.getByText(/You have not paid yet/)).toBeVisible();
+    await confirmHeldBooking(bookingPath.split('/').at(-1) ?? '');
+    await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+    await expect(page.getByText(/This booking has just changed/)).toBeVisible();
+    await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel booking' }).click();
+    await expect(page.getByText(/You will get ₹1,500 back/)).toBeVisible();
+  });
 });
 
 test('a client shares something beforehand, and only their practitioner reads it', async ({
@@ -107,18 +146,20 @@ test('a client shares something beforehand, and only their practitioner reads it
     await expect(page.getByText('Please confirm this to continue.')).toBeVisible();
     await page.getByRole('checkbox').click();
     await page.getByRole('button', { name: 'Agree and continue' }).click();
+    await expectAnnounced(page, 'Thank you. You can begin.');
   });
 
   await test.step('then the client writes, on a phone', async () => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await page.getByLabel('What would you like your practitioner to know?').fill(secret);
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText(/Your practitioner can read it now/)).toBeVisible();
     await expectNoSidewaysScroll(page);
     await expectNoAccessibilityViolations(page);
+    await page.getByLabel('What would you like your practitioner to know?').fill(secret);
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expectAnnounced(page, 'Saved. Your practitioner can read what you wrote.');
     expect(page.url()).not.toContain('grieving');
     expect(await page.title()).not.toContain('grieving');
-    await page.reload();
+    // The browser's Back button shows the new text, never the page as it was before saving.
+    await page.goBack();
     await expect(page.getByLabel('What would you like your practitioner to know?')).toHaveValue(
       secret,
     );

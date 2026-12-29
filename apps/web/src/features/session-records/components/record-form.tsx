@@ -6,7 +6,6 @@ import { ActionForm } from '@/components/forms/action-form';
 import { FormField } from '@/components/forms/form-field';
 import { FormError } from '@/components/forms/form-message';
 import { SubmitButton } from '@/components/forms/submit-button';
-import { Alert } from '@/components/ui/alert';
 import { Textarea } from '@/components/ui/textarea';
 import { IDLE, type ActionState } from '@/lib/forms/action-state';
 import { saveIntake, saveNotes } from '../session-record-actions';
@@ -27,11 +26,10 @@ export interface RecordFormProps {
 export function RecordForm({ kind, bookingId, content }: RecordFormProps) {
   const t = useTranslations('SessionRecords');
   const { action: save, maxLength } = RECORDS[kind];
-  const [state, action, isPending] = useActionState<ActionState<'saved'>, FormData>(save, IDLE);
+  const [state, action, isPending] = useActionState<ActionState<never>, FormData>(save, IDLE);
   return (
     <ActionForm action={action} isPending={isPending} className="space-y-4" autoComplete="off">
       <FormError state={state} />
-      {state.status === 'success' ? <Alert tone="success">{t(`${kind}Saved`)}</Alert> : null}
       <input type="hidden" name="bookingId" value={bookingId} />
       <FormField
         label={t(`${kind}Label`)}

@@ -1,7 +1,6 @@
 'use server';
 
 import { consentPurposeSchema } from '@spiritualhealing/shared';
-import { refresh } from 'next/cache';
 import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 import type { SignInReason } from '@/features/auth/actions/sign-out';
@@ -10,13 +9,14 @@ import { commandApi } from '@/lib/api/api-client';
 import { actionError, errorKeyForApiFailure, type ActionState } from '@/lib/forms/action-state';
 import { checkedField } from '@/lib/forms/fields';
 import { parseForm, readTextFields } from '@/lib/forms/form-data';
+import { forgetVisitedPages } from '@/lib/forget-visited-pages';
 import { createSupabaseServerClient } from '@/lib/supabase/server-client';
 
 /** Withdraws one consent. The API deletes everything kept under it in the same step. */
 export async function withdrawConsent(
-  _previous: ActionState<'withdrawn'>,
+  _previous: ActionState<never>,
   formData: FormData,
-): Promise<ActionState<'withdrawn'>> {
+): Promise<ActionState<never>> {
   const purpose = consentPurposeSchema.safeParse(readTextFields(formData).purpose);
   if (!purpose.success) {
     return actionError('internal_error');
@@ -25,8 +25,11 @@ export async function withdrawConsent(
   if (!result.ok) {
     return actionError(errorKeyForApiFailure(result));
   }
-  refresh();
-  return { status: 'success', message: 'withdrawn' };
+  forgetVisitedPages();
+  return redirect({
+    href: { pathname: '/account/privacy', query: { notice: 'withdrawn' } },
+    locale: await getLocale(),
+  });
 }
 
 const deletionSchema = z.object({ understood: checkedField });

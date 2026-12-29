@@ -101,3 +101,8 @@ export async function signInAsNewAdmin(page: Page, label: string): Promise<void>
   await enrollAuthenticator(page);
   await completeOnboarding(page);
 }
+
+/** The outcome of an action takes the focus, which is what makes a screen reader say it. */
+export async function expectAnnounced(page: Page, text: string): Promise<void> {
+  await expect(page.getByRole('status').filter({ hasText: text })).toBeFocused();
+}

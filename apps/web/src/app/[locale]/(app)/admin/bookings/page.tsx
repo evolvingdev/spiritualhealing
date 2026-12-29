@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { z } from 'zod';
 import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pager } from '@/components/ui/pager';
@@ -16,6 +17,7 @@ import { BookingStatus } from '@/features/bookings/components/booking-summary';
 import { PeriodTabs } from '@/features/bookings/components/period-tabs';
 import { ClientMessages } from '@/i18n/client-messages';
 import { formatMoney } from '@/lib/format/money';
+import { readNotice } from '@/lib/notice';
 import { firstValue, type SearchParams } from '@/lib/search-params';
 import { describeSession } from '@/lib/time/session-time';
 
@@ -47,6 +49,13 @@ export default async function AdminBookingsPage({
     listAllBookings({ period, cursor, ...person }),
     getViewerTimeZone(),
   ]);
+  const notice = await readNotice(searchParams, ['cancelled', 'changed']);
+  const place = {
+    ...filter,
+    ...(period === 'past' ? { period } : {}),
+    ...(cursor === undefined ? {} : { cursor }),
+  };
+  const returnTo = `${PATHNAME}?${new URLSearchParams(place).toString()}`;
   const t = await getTranslations('AdminBookings');
   return (
     <ClientMessages namespaces={['AdminBookings']}>
@@ -56,6 +65,11 @@ export default async function AdminBookingsPage({
           description={t('description')}
           back={{ href: '/admin', label: t('back') }}
         />
+        {notice === null ? null : (
+          <AnnouncedAlert tone={notice === 'cancelled' ? 'success' : 'error'} occasion={items}>
+            {t(notice)}
+          </AnnouncedAlert>
+        )}
         {Object.keys(filter).length === 0 ? null : (
           <Alert tone="info">
             {t('filtered')} <TextLink href={PATHNAME}>{t('showAll')}</TextLink>
@@ -68,7 +82,7 @@ export default async function AdminBookingsPage({
           <ul className="space-y-4">
             {items.map((booking) => (
               <li key={booking.id}>
-                <AdminBookingCard booking={booking} timeZone={timeZone} />
+                <AdminBookingCard booking={booking} timeZone={timeZone} returnTo={returnTo} />
               </li>
             ))}
           </ul>
@@ -87,10 +101,11 @@ export default async function AdminBookingsPage({
 interface AdminBookingCardProps {
   readonly booking: AdminBooking;
   readonly timeZone: string;
+  readonly returnTo: string;
 }
 
 /** IDs, not names: enough to act on a request, without showing who meets whom. */
-async function AdminBookingCard({ booking, timeZone }: AdminBookingCardProps) {
+async function AdminBookingCard({ booking, timeZone, returnTo }: AdminBookingCardProps) {
   const t = await getTranslations('AdminBookings');
   const format = await getFormatter();
   const { date, time, zone } = describeSession(booking, { locale: await getLocale(), timeZone });
@@ -123,6 +138,8 @@ async function AdminBookingCard({ booking, timeZone }: AdminBookingCardProps) {
       {booking.canCancel ? (
         <CancelAnyBooking
           bookingId={booking.id}
+          session={`${date}, ${time}`}
+          returnTo={returnTo}
           consequence={t('consequence', { amount: price })}
         />
       ) : null}

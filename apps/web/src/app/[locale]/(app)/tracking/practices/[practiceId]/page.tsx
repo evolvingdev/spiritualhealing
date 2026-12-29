@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { ConfirmDelete } from '@/components/forms/confirm-delete';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardTitle } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -60,7 +60,7 @@ export default async function PracticePage({ params, searchParams }: PracticePag
             <Link href={`${pathname}/edit`}>{t('edit')}</Link>
           </Button>
         </PageHeader>
-        {notice === null ? null : <Alert tone="success">{t(notice)}</Alert>}
+        {notice === null ? null : <AnnouncedAlert tone="success">{t(notice)}</AnnouncedAlert>}
         {totals === undefined ? null : (
           <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Figure name={t('currentStreak')}>
@@ -145,6 +145,7 @@ async function LogCard({
           action={deletePracticeLog}
           fields={{ practiceId: practice.id, logId: log.id }}
           trigger={t('deleteLog')}
+          triggerLabel={t('deleteLogLabel', { date })}
           title={t('deleteLogTitle')}
           consequence={t('deleteLogConsequence', { date })}
         />

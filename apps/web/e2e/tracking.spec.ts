@@ -1,5 +1,6 @@
 import { arrangeProfile } from './support/arrange';
 import {
+  expectAnnounced,
   expectNoAccessibilityViolations,
   expectNoSidewaysScroll,
   signInAsNewMember,
@@ -148,7 +149,10 @@ test('a member keeps moods, practices and a journal that nobody else can open', 
     await page.getByRole('button', { name: 'Delete entry' }).click();
     await expect(page.getByText(/will be deleted for good/)).toBeVisible();
     await page.getByRole('button', { name: 'Yes, delete it' }).click();
-    await expect(page.getByText('The entry has been deleted.')).toBeVisible();
+    await expectAnnounced(page, 'The entry has been deleted.');
+    // Not even the browser's Back button brings it back.
+    await page.goBack();
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
     await page.goto(entryPath);
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   });

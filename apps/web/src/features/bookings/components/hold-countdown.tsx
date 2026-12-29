@@ -1,31 +1,37 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
-import { useRouter } from '@/i18n/navigation';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 const SECOND_MS = 1000;
 const SECONDS_PER_MINUTE = 60;
+/** This device's clock may be ahead of the server's: ask again until the hold really is over. */
+const SECONDS_BETWEEN_CHECKS = 5;
 
-/** Minutes and seconds left to pay. When none are left, the page shows what became of the hold. */
-export function HoldCountdown({ expiresAt }: { readonly expiresAt: string }) {
+export interface HoldCountdownProps {
+  readonly expiresAt: string;
+  /** Called when no time is left, and every few seconds after that while this is still shown. */
+  readonly onExpired: () => void;
+}
+
+/** Minutes and seconds left to pay. */
+export function HoldCountdown({ expiresAt, onExpired }: HoldCountdownProps) {
   const t = useTranslations('Booking');
-  const router = useRouter();
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const notify = useEffectEvent(onExpired);
   useEffect(() => {
     const expiry = Date.parse(expiresAt);
     const timer = setInterval(() => {
-      const left = Math.max(0, Math.ceil((expiry - Date.now()) / SECOND_MS));
-      setSecondsLeft(left);
-      if (left === 0) {
-        clearInterval(timer);
-        router.refresh();
+      const left = Math.ceil((expiry - Date.now()) / SECOND_MS);
+      setSecondsLeft(Math.max(0, left));
+      if (left <= 0 && left % SECONDS_BETWEEN_CHECKS === 0) {
+        notify();
       }
     }, SECOND_MS);
     return () => {
       clearInterval(timer);
     };
-  }, [expiresAt, router]);
+  }, [expiresAt]);
   if (secondsLeft === null) {
     return null;
   }

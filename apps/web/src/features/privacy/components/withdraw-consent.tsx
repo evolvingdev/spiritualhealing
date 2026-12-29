@@ -12,15 +12,15 @@ import { withdrawConsent } from '../privacy-actions';
 /** Withdrawing is as easy as agreeing was, but it deletes data, so it says so first. */
 export function WithdrawConsent({ purpose }: { readonly purpose: ConsentPurposeDto }) {
   const t = useTranslations('Privacy');
-  const [state, action] = useActionState<ActionState<'withdrawn'>, FormData>(withdrawConsent, IDLE);
+  const [state, action] = useActionState<ActionState<never>, FormData>(withdrawConsent, IDLE);
   return (
     <ConfirmDialog
       trigger={t('withdraw')}
       triggerLabel={t('withdrawLabel', { purpose: t(purpose) })}
       title={t('withdrawTitle')}
+      consequence={t(`${purpose}Consequence`)}
       dismissLabel={t('keepConsent')}
     >
-      <p>{t(`${purpose}Consequence`)}</p>
       <FormOutcome state={state} returnTo="/account/privacy" />
       <form action={action}>
         <input type="hidden" name="purpose" value={purpose} />

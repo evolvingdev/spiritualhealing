@@ -2,9 +2,8 @@
 
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { FormError } from '@/components/forms/form-message';
+import { FormError, FormSuccess } from '@/components/forms/form-message';
 import { SubmitButton } from '@/components/forms/submit-button';
-import { Alert } from '@/components/ui/alert';
 import { IDLE, type ActionState } from '@/lib/forms/action-state';
 import { publishPractice, unpublishPractice } from '../profile-actions';
 
@@ -23,7 +22,9 @@ export function VisibilityForm({ isPublished, isReady }: VisibilityFormProps) {
   return (
     <form action={action} className="space-y-4">
       <FormError state={state} />
-      {state.status === 'success' ? <Alert tone="success">{t(state.message)}</Alert> : null}
+      {state.status === 'success' ? (
+        <FormSuccess state={state}>{t(state.message)}</FormSuccess>
+      ) : null}
       {isPublished ? (
         <SubmitButton variant="secondary">{t('unpublish')}</SubmitButton>
       ) : (

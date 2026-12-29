@@ -20,9 +20,9 @@ export function DeleteAccountForm() {
     <ConfirmDialog
       trigger={t('deleteAccount')}
       title={t('deleteTitle')}
+      consequence={t('deleteConsequence')}
       dismissLabel={t('keepAccount')}
     >
-      <p>{t('deleteConsequence')}</p>
       <FormOutcome state={state} returnTo="/account/privacy" />
       <ActionForm action={action} isPending={isPending} className="space-y-4">
         <CheckboxField

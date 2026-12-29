@@ -3,10 +3,11 @@
 import { LoaderCircle, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Button } from '@/components/ui/button';
+import { HoldCountdown } from '@/features/bookings/components/hold-countdown';
 import type { ErrorKey } from '@/lib/forms/action-state';
-import { loadPage } from '@/lib/full-page-load';
+import { loadPage, wasLoadedHere } from '@/lib/full-page-load';
 import {
   readOutcome,
   startPayment,
@@ -21,6 +22,7 @@ const MAX_POLLS = 10;
 
 type Stage =
   | { readonly name: 'ready'; readonly notice: 'dismissed' | null }
+  /** Preparing, or with Razorpay's window open. */
   | { readonly name: 'opening' }
   | { readonly name: 'checking' }
   | { readonly name: 'slow' }
@@ -31,56 +33,83 @@ function orNetworkError<T>(step: Promise<PaymentStep<T>>): Promise<PaymentStep<T
   return step.catch(() => ({ ok: false, error: 'network_error' }));
 }
 
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export interface CheckoutProps {
   readonly bookingId: string;
   /** "Pay ₹1,500": the amount comes from the server, as does the one Razorpay charges. */
   readonly payLabel: string;
+  /** "Pay by 10:15 pm." */
+  readonly deadlineLabel: string;
+  readonly holdExpiresAt: string;
   /** The booking's page. Opened with a full page load, which drops this page's wider policy. */
   readonly bookingUrl: string;
 }
 
-export function Checkout({ bookingId, payLabel, bookingUrl }: CheckoutProps) {
+export function Checkout({
+  bookingId,
+  payLabel,
+  deadlineLabel,
+  holdExpiresAt,
+  bookingUrl,
+}: CheckoutProps) {
   const t = useTranslations();
   const [stage, setStage] = useState<Stage>({ name: 'ready', notice: null });
   const isMounted = useRef(true);
   useEffect(() => {
     isMounted.current = true;
-    // Ready by the time it is needed. If it fails here, pressing the button tries again.
-    void loadRazorpay();
+    if (wasLoadedHere()) {
+      // Ready by the time it is needed. If it fails here, pressing the button tries again.
+      void loadRazorpay();
+    } else {
+      // Without this page's own policy the browser would refuse Razorpay's window.
+      loadPage(window.location.href);
+    }
     return () => {
       isMounted.current = false;
     };
   }, []);
 
-  const settle = async (first: PaymentStep<BookingOutcome>): Promise<void> => {
-    let outcome = first;
+  /**
+   * The client has paid, as far as the checkout knows. From here on only a refused signature is a
+   * failure. Anything else, however long it lasts, means "not known yet": never offer to pay again.
+   */
+  const finish = async (response: CheckoutResponse): Promise<void> => {
+    setStage({ name: 'checking' });
+    const verify = () =>
+      orNetworkError(
+        verifyPayment(bookingId, {
+          razorpayPaymentId: response.razorpay_payment_id,
+          razorpaySignature: response.razorpay_signature,
+        }),
+      );
+    let outcome: PaymentStep<BookingOutcome> = await verify();
     for (let poll = 0; poll < MAX_POLLS && isMounted.current; poll += 1) {
-      if (!outcome.ok && outcome.error !== 'network_error') {
-        setStage({ name: 'failed', error: outcome.error });
-        return;
-      }
       if (outcome.ok && outcome.data.status !== 'pending_payment') {
         loadPage(`${bookingUrl}?notice=paid`);
         return;
       }
-      await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-      outcome = await orNetworkError(readOutcome(bookingId));
+      if (!outcome.ok && outcome.error === 'payment_verification_failed') {
+        setStage({ name: 'failed', error: outcome.error });
+        return;
+      }
+      await pause(POLL_INTERVAL_MS);
+      // Until our API has the result once, hand it over again; repeating it is harmless.
+      outcome = outcome.ok ? await orNetworkError(readOutcome(bookingId)) : await verify();
     }
     if (isMounted.current) {
       setStage({ name: 'slow' });
     }
   };
 
-  const finish = async (response: CheckoutResponse): Promise<void> => {
-    setStage({ name: 'checking' });
-    await settle(
-      await orNetworkError(
-        verifyPayment(bookingId, {
-          razorpayPaymentId: response.razorpay_payment_id,
-          razorpaySignature: response.razorpay_signature,
-        }),
-      ),
-    );
+  /** A UPI payment can be approved just before its window is closed, so ask before saying anything. */
+  const comeBack = async (): Promise<void> => {
+    const outcome = await orNetworkError(readOutcome(bookingId));
+    if (outcome.ok && outcome.data.status !== 'pending_payment') {
+      loadPage(`${bookingUrl}?notice=paid`);
+      return;
+    }
+    setStage({ name: 'ready', notice: 'dismissed' });
   };
 
   const pay = async (): Promise<void> => {
@@ -93,33 +122,32 @@ export function Checkout({ bookingId, payLabel, bookingUrl }: CheckoutProps) {
       setStage({ name: 'failed', error: checkout.error });
       return;
     }
-    if (!isLoaded) {
+    const isOpen =
+      isLoaded &&
+      openCheckout(checkout.data, {
+        description: t('Payment.checkoutDescription'),
+        onPaid: (response) => void finish(response),
+        onDismissed: () => void comeBack(),
+      });
+    if (!isOpen) {
       setStage({ name: 'failed', error: 'checkoutBlocked' });
-      return;
     }
-    openCheckout(checkout.data, {
-      description: t('Payment.checkoutDescription'),
-      onPaid: (response) => void finish(response),
-      onDismissed: () => {
-        setStage({ name: 'ready', notice: 'dismissed' });
-      },
-    });
   };
 
   if (stage.name === 'checking') {
     return (
-      <Alert tone="info">
+      <AnnouncedAlert tone="info">
         <span className="inline-flex items-center gap-2">
           <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
           {t('Payment.checking')}
         </span>
-      </Alert>
+      </AnnouncedAlert>
     );
   }
   if (stage.name === 'slow') {
     return (
       <div className="space-y-4">
-        <Alert tone="info">{t('Payment.slow')}</Alert>
+        <AnnouncedAlert tone="info">{t('Payment.slow')}</AnnouncedAlert>
         <Button asChild width="full" variant="secondary">
           <a href={bookingUrl}>{t('Payment.seeBooking')}</a>
         </Button>
@@ -130,15 +158,29 @@ export function Checkout({ bookingId, payLabel, bookingUrl }: CheckoutProps) {
   return (
     <div className="space-y-4">
       {stage.name === 'failed' ? (
-        <Alert tone="error">
+        <AnnouncedAlert tone="error" occasion={stage}>
           {stage.error === 'checkoutBlocked'
             ? t('Payment.checkoutBlocked')
             : t(`Errors.${stage.error}`)}
-        </Alert>
+        </AnnouncedAlert>
       ) : null}
       {stage.name === 'ready' && stage.notice !== null ? (
-        <Alert tone="info">{t('Payment.dismissed')}</Alert>
+        <AnnouncedAlert tone="info" occasion={stage}>
+          {t('Payment.dismissed')}
+        </AnnouncedAlert>
       ) : null}
+      <p>
+        {deadlineLabel}{' '}
+        <HoldCountdown
+          expiresAt={holdExpiresAt}
+          onExpired={() => {
+            // Never while a payment may be under way: Razorpay's window closes itself in time.
+            if (!isOpening) {
+              loadPage(bookingUrl);
+            }
+          }}
+        />
+      </p>
       <Button width="full" disabled={isOpening} aria-busy={isOpening} onClick={() => void pay()}>
         {isOpening ? (
           <>

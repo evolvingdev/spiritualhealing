@@ -8,6 +8,7 @@ import {
 } from './support/arrange';
 import {
   completeOnboarding,
+  expectAnnounced,
   expectNoAccessibilityViolations,
   expectNoSidewaysScroll,
   signInAsNewMember,
@@ -163,12 +164,15 @@ test('a client moves and cancels a booking, and cannot see anyone else’s', asy
     await open.click();
     const dialog = page.getByRole('dialog', { name: 'Cancel this booking?' });
     await expect(dialog.getByText(/You will get ₹1,500 back/)).toBeVisible();
+    // Pressing Enter once more must not cancel anything.
+    await expect(dialog.getByRole('button', { name: 'Keep the booking' })).toBeFocused();
     await expectNoAccessibilityViolations(page);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(open).toBeFocused();
     await open.click();
     await dialog.getByRole('button', { name: 'Yes, cancel it' }).click();
+    await expectAnnounced(page, 'The booking has been cancelled.');
     await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
     await expect(page.getByText('₹1,500, to the account or card you paid with')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Join the session' })).toHaveCount(0);

@@ -6,9 +6,10 @@ import {
   weeklyAvailabilitySchema,
 } from '@spiritualhealing/shared';
 import { refresh } from 'next/cache';
+import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
+import { redirect } from '@/i18n/navigation';
 import { commandApi, queryApi } from '@/lib/api/api-client';
-import { unwrap } from '@/lib/api/unwrap';
 import { actionError, errorKeyForApiFailure, type ActionState } from '@/lib/forms/action-state';
 import { parseFields, readTextFields } from '@/lib/forms/form-data';
 import { zonedInstant } from '@/lib/time/zoned-time';
@@ -29,9 +30,8 @@ export async function saveWeeklyHours(
   _previous: ActionState<'hoursSaved'>,
   formData: FormData,
 ): Promise<ActionState<'hoursSaved'>> {
-  const parsed = weeklyAvailabilitySchema.safeParse({
-    weeklyHours: parseJson(readTextFields(formData).weeklyHours ?? ''),
-  });
+  const weeklyHours = parseJson(readTextFields(formData).weeklyHours ?? '');
+  const parsed = weeklyAvailabilitySchema.safeParse({ weeklyHours });
   if (!parsed.success) {
     return actionError('invalid_hours');
   }
@@ -95,8 +95,13 @@ export async function removeAvailabilityException(formData: FormData): Promise<v
     path: `/practitioner/availability/exceptions/${id}`,
   });
   // Already gone, for example removed in another tab, is what was asked for.
-  if (!result.ok && result.code !== 'not_found') {
-    unwrap(result);
-  }
-  refresh();
+  const isGone = result.ok || result.code === 'not_found';
+  // The page says how it went. Weekly hours that are being edited on it stay as they are.
+  return redirect({
+    href: {
+      pathname: '/practice/availability',
+      query: { notice: isGone ? 'exceptionRemoved' : 'exceptionNotRemoved' },
+    },
+    locale: await getLocale(),
+  });
 }

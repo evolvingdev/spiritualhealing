@@ -7,7 +7,6 @@ import { ActionForm } from '@/components/forms/action-form';
 import { FormField } from '@/components/forms/form-field';
 import { FormError } from '@/components/forms/form-message';
 import { SubmitButton } from '@/components/forms/submit-button';
-import { Alert } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
 import { Textarea } from '@/components/ui/textarea';
@@ -27,15 +26,11 @@ export interface MoodFormProps {
 
 export function MoodForm({ date, entry }: MoodFormProps) {
   const t = useTranslations('Mood');
-  const [state, action, isPending] = useActionState<ActionState<'moodSaved'>, FormData>(
-    saveMood,
-    IDLE,
-  );
+  const [state, action, isPending] = useActionState<ActionState<never>, FormData>(saveMood, IDLE);
   const errors = state.status === 'error' ? state.fieldErrors : {};
   return (
     <ActionForm action={action} isPending={isPending} className="space-y-6" autoComplete="off">
       <FormError state={state} />
-      {state.status === 'success' ? <Alert tone="success">{t('moodSaved')}</Alert> : null}
       <input type="hidden" name="date" value={date} />
       {SCORES.map((score) => (
         <FormField key={score} label={t(score)} error={errors[score]}>

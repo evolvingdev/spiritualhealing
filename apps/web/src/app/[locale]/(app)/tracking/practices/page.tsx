@@ -2,7 +2,7 @@ import type { Practice } from '@spiritualhealing/shared';
 import { Flame, Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -56,7 +56,7 @@ export default async function PracticesPage({
       >
         {items.length === 0 ? null : addButton}
       </PageHeader>
-      {notice === null ? null : <Alert tone="success">{t(notice)}</Alert>}
+      {notice === null ? null : <AnnouncedAlert tone="success">{t(notice)}</AnnouncedAlert>}
       {items.length === 0 ? (
         <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
           {addButton}

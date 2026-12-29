@@ -6,7 +6,6 @@ import {
   payoutSchema,
   recordPayoutRequestSchema,
 } from '@spiritualhealing/shared';
-import { refresh } from 'next/cache';
 import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 import { redirect } from '@/i18n/navigation';
@@ -14,13 +13,15 @@ import { queryApi } from '@/lib/api/api-client';
 import { rupeesToPaise } from '@/lib/format/money';
 import { actionError, errorKeyForApiFailure, type ActionState } from '@/lib/forms/action-state';
 import { parseFields, readTextFields } from '@/lib/forms/form-data';
+import { toSafeInternalPath } from '@/lib/security/safe-redirect';
 
 /** Always gives the client a full refund, whatever the time. */
 export async function cancelAnyBooking(
-  _previous: ActionState<'cancelled'>,
+  _previous: ActionState<never>,
   formData: FormData,
-): Promise<ActionState<'cancelled'>> {
-  const bookingId = z.uuid().safeParse(readTextFields(formData).bookingId);
+): Promise<ActionState<never>> {
+  const fields = readTextFields(formData);
+  const bookingId = z.uuid().safeParse(fields.bookingId);
   if (!bookingId.success) {
     return actionError('internal_error');
   }
@@ -29,10 +30,21 @@ export async function cancelAnyBooking(
     path: `/admin/bookings/${bookingId.data}/cancel`,
     responseSchema: adminBookingSchema,
   });
-  refresh();
-  return result.ok
-    ? { status: 'success', message: 'cancelled' }
-    : actionError(errorKeyForApiFailure(result));
+  if (!result.ok && result.code !== 'invalid_booking_state') {
+    return actionError(errorKeyForApiFailure(result));
+  }
+  // Back to the same list, whose card shows the booking as it now stands.
+  const list = new URL(toSafeInternalPath(fields.returnTo), 'https://internal.invalid');
+  return redirect({
+    href: {
+      pathname: list.pathname,
+      query: {
+        ...Object.fromEntries(list.searchParams),
+        notice: result.ok ? 'cancelled' : 'changed',
+      },
+    },
+    locale: await getLocale(),
+  });
 }
 
 const payoutFormSchema = recordPayoutRequestSchema.extend({ idempotencyKey: idempotencyKeySchema });

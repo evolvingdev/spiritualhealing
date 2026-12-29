@@ -61,8 +61,8 @@
     "invalid_hours": "Please check your hours. Each period must end after it starts, and periods on the same day must not overlap.",
     "too_many_holds": "You already have 3 bookings waiting for payment. Please pay for one or cancel it first.",
     "own_service": "You cannot book your own service.",
-    "refund_changed": "The time for a full refund has just passed, so nothing was cancelled. Please check again before you decide.",
-    "client_consent_required": "Your client has not agreed to notes being kept, so these were not saved. They can agree on the “Before the session” page of their booking."
+    "client_consent_required": "Your client has not agreed to notes being kept, so these were not saved. They can agree on the “Before the session” page of their booking.",
+    "booking_changed": "This booking has just changed, so nothing was cancelled. Please look at it again before you decide."
   },
   "FieldErrors": {
     "required": "This field is required.",
@@ -422,7 +422,10 @@
     "addException": "Add",
     "exceptionAdded": "Added.",
     "remove": "Remove",
-    "removeException": "Remove: {kind}, {period}"
+    "removeException": "Remove: {kind}, {period}",
+    "dayProblem": "Check this day: each period must end after it starts, and they must not overlap.",
+    "exceptionRemoved": "Removed.",
+    "exceptionNotRemoved": "We could not remove it. Please try again in a moment."
   },
   "Dashboard": {
     "title": "Home",
@@ -513,7 +516,7 @@
     "holdTitle": "We are holding this time for you",
     "holdDescription": "Pay by {time} to confirm the booking. After that, the time is released.",
     "timeLeft": "{time} left",
-    "expiredNotice": "This time was not paid for, so it was released. No money was taken.",
+    "expiredNotice": "This time was not paid for in time, so it was released. If money did leave your account, you will get it back automatically.",
     "joinTitle": "Your meeting link",
     "joinDescription": "Opens the practitioner’s online meeting room. Please do not share it.",
     "join": "Join the session",
@@ -542,14 +545,18 @@
     "noRefund": "None",
     "payNow": "Pay {amount}",
     "paid": "Thank you. Your payment went through and your booking is confirmed. We have emailed you the details.",
-    "paidTooLate": "Your payment arrived after the time was released, so we could not confirm the booking. You will get all your money back.",
+    "paidTooLate": "Your payment arrived after the time was released, so we could not confirm the booking. You will get all your money back; the receipt shows how far that is.",
     "refundAmount": "{amount}, to the account or card you paid with",
     "intake": "Before the session",
     "intakeDescription": "Share anything you would like your practitioner to know. Optional.",
     "receipt": "Receipt",
     "receiptDescription": "What you paid, to print or keep.",
     "records": "Client’s answers and your notes",
-    "recordsDescription": "Sensitive. Each time you open this page is recorded."
+    "recordsDescription": "Sensitive. Each time you open this page is recorded.",
+    "changed": "This booking has just changed, so nothing was cancelled. Please look at it again before you decide.",
+    "cancelled": "The booking has been cancelled.",
+    "intakeSaved": "Saved. Your practitioner can read what you wrote.",
+    "notesSaved": "Your notes have been saved."
   },
   "PracticeBookings": {
     "title": "Your sessions",
@@ -563,15 +570,15 @@
   "Payment": {
     "title": "Pay for your session",
     "pay": "Pay {amount}",
-    "payWithin": "Pay by",
     "secure": "Payment is handled by Razorpay, by UPI, card or netbanking. Your card and UPI details never reach us.",
     "back": "Not now, back to the booking",
     "checkoutDescription": "Online session",
-    "dismissed": "You closed the payment window, so nothing was paid. You can try again while we hold your time.",
+    "dismissed": "You closed the payment window. If you did not finish paying, you can try again while we hold your time.",
     "checkoutBlocked": "The payment window could not open. An ad blocker or a weak connection may be stopping it. Please check and try again.",
     "checking": "Confirming your payment. Please keep this page open.",
     "slow": "Your bank is taking a little longer. You do not need to pay again: we will email you as soon as the booking is confirmed.",
-    "seeBooking": "See the booking"
+    "seeBooking": "See the booking",
+    "payBy": "Pay by {time}."
   },
   "Receipt": {
     "title": "Receipt",
@@ -617,14 +624,14 @@
     "self_tracking_who": "We store them encrypted, for you alone. No practitioner or administrator can open them in Spiriteal.",
     "self_tracking_optional": "You can use everything else in Spiriteal without this.",
     "self_tracking_withdraw": "You can withdraw your consent at any time. We then delete everything you wrote here.",
-    "self_tracking_agree": "I agree that Spiriteal stores my journal, mood check-ins and practices for me."
+    "self_tracking_agree": "I agree that Spiriteal stores my journal, mood check-ins and practices for me.",
+    "given": "Thank you. You can begin."
   },
   "SessionRecords": {
     "intakeTitle": "Before the session",
     "intakeDescription": "This is optional. Share only what you are comfortable with.",
     "intakeLabel": "What would you like your practitioner to know?",
     "intakeHint": "For example, what brings you here, or what you hope for. You can change it until the session ends.",
-    "intakeSaved": "Saved. Your practitioner can read it now.",
     "intakeClosed": "This session is over, so your answers can no longer be changed.",
     "intakeEmpty": "You did not write anything.",
     "recordsTitle": "Session records",
@@ -636,7 +643,6 @@
     "notesDescription": "Your client does not see these notes. You can write them only if your client has agreed to it.",
     "notesLabel": "Notes about this session",
     "notesHint": "Write only what helps your work with this client.",
-    "notesSaved": "Your notes have been saved.",
     "save": "Save"
   },
   "Tracking": {
@@ -754,7 +760,8 @@
     "noLogs": "Nothing yet.",
     "deleteLog": "Delete",
     "deleteLogTitle": "Delete this session?",
-    "deleteLogConsequence": "What you logged for {date} will be deleted for good. Your streak may change."
+    "deleteLogConsequence": "What you logged for {date} will be deleted for good. Your streak may change.",
+    "deleteLogLabel": "Delete: {date}"
   },
   "Journal": {
     "title": "Journal",
@@ -818,7 +825,10 @@
     "cancelTitle": "Cancel this booking?",
     "keep": "Keep the booking",
     "confirmCancel": "Yes, cancel it",
-    "consequence": "If it was paid, the client gets a full refund of {amount}, whatever the time, and the practitioner is not paid. Both are emailed."
+    "consequence": "If it was paid, the client gets a full refund of {amount}, whatever the time, and the practitioner is not paid. Both are emailed.",
+    "cancelLabel": "Cancel booking: {session}",
+    "cancelled": "The booking has been cancelled.",
+    "changed": "That booking had already ended or been cancelled. The list shows it as it is now."
   },
   "AdminPayouts": {
     "title": "Payouts",
@@ -855,7 +865,7 @@
     "keepConsent": "Keep it",
     "confirmWithdraw": "Withdraw and delete",
     "exportTitle": "A copy of your data",
-    "exportDescription": "One file with everything we hold about you, including your journal. Keep it somewhere safe. A practitioner’s own notes are not included; write to us to ask about those.",
+    "exportDescription": "One file with everything we hold about you, including your journal. Keep it somewhere safe. If the download stops early, sign in again and start it once more. A practitioner’s own notes are not included; write to us to ask about those.",
     "export": "Download my data",
     "exportFailed": "We could not prepare your file. Please try again in a few minutes.",
     "deleteAccount": "Delete my account",
@@ -864,6 +874,7 @@
     "deleteConsequence": "This cannot be undone. Your journal, moods, practices, answers and profile are deleted for good, and you cannot sign in again.",
     "keepAccount": "Keep my account",
     "understood": "I understand that this cannot be undone.",
-    "confirmDelete": "Delete my account for good"
+    "confirmDelete": "Delete my account for good",
+    "withdrawn": "Your consent has been withdrawn, and the data kept under it has been deleted."
   }
 }

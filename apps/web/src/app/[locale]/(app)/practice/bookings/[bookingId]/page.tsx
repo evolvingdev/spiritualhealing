@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Card } from '@/components/ui/card';
 import { Detail, DetailsList } from '@/components/ui/details-list';
 import { LinkCard } from '@/components/ui/link-card';
@@ -11,6 +12,8 @@ import { CancelBooking } from '@/features/bookings/components/cancel-booking';
 import { requirePracticeProfile } from '@/features/practice/practice-queries';
 import { ClientMessages } from '@/i18n/client-messages';
 import { formatMoney } from '@/lib/format/money';
+import { readNotice } from '@/lib/notice';
+import type { SearchParams } from '@/lib/search-params';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Booking');
@@ -19,8 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function PracticeBookingPage({
   params,
+  searchParams,
 }: {
   readonly params: Promise<{ readonly bookingId: string }>;
+  readonly searchParams: SearchParams;
 }) {
   const { bookingId } = await params;
   await requireRole('practitioner', `/practice/bookings/${bookingId}`);
@@ -28,6 +33,7 @@ export default async function PracticeBookingPage({
     getPracticeBooking(bookingId),
     requirePracticeProfile(),
   ]);
+  const notice = await readNotice(searchParams, ['cancelled', 'changed', 'notesSaved']);
   const t = await getTranslations('Booking');
   const format = await getFormatter();
   const price = formatMoney(format, booking.priceMinor);
@@ -40,6 +46,11 @@ export default async function PracticeBookingPage({
         >
           <BookingStatus status={booking.status} />
         </PageHeader>
+        {notice === null ? null : (
+          <AnnouncedAlert tone={notice === 'changed' ? 'error' : 'success'}>
+            {t(notice)}
+          </AnnouncedAlert>
+        )}
         <Card>
           <DetailsList>
             <WhenDetail session={booking} timeZone={timeZone} />
@@ -61,7 +72,6 @@ export default async function PracticeBookingPage({
         {booking.canCancel ? (
           <CancelBooking
             bookingId={booking.id}
-            cancelledBy="practitioner"
             consequence={t('practitionerCancels', { amount: price })}
           />
         ) : null}

@@ -48,19 +48,27 @@ export interface BookingCardProps {
   readonly personName: string | null;
   readonly href: string;
   readonly timeZone: string;
+  /** One below the heading the card sits under. */
+  readonly headingLevel?: 'h2' | 'h3';
 }
 
-export function BookingCard({ booking, personName, href, timeZone }: BookingCardProps) {
+export function BookingCard({
+  booking,
+  personName,
+  href,
+  timeZone,
+  headingLevel: Heading = 'h2',
+}: BookingCardProps) {
   const t = useTranslations('Booking');
   const { date, time, zone } = describeSession(booking, { locale: useLocale(), timeZone });
   return (
     <article className="relative flex flex-wrap items-start justify-between gap-3 rounded-card bg-surface p-6 shadow-card hover:bg-muted">
       <div className="min-w-0">
-        <h3 className="text-lg font-semibold break-words">
+        <Heading className="text-lg font-semibold break-words">
           <Link href={href} className="after:absolute after:inset-0">
             {date}
           </Link>
-        </h3>
+        </Heading>
         <p className="mt-1">
           {time} <span className="text-sm text-muted-foreground">({zone})</span>
         </p>

@@ -6,13 +6,13 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { ActionForm } from '@/components/forms/action-form';
 import { FormField } from '@/components/forms/form-field';
-import { FormError } from '@/components/forms/form-message';
+import { FormError, FormSuccess } from '@/components/forms/form-message';
 import { SubmitButton } from '@/components/forms/submit-button';
-import { Alert } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { IDLE, type ActionState } from '@/lib/forms/action-state';
+import { useResetOnSuccess } from '@/lib/forms/reset-on-success';
 import { logPractice } from '../tracking-actions';
 
 const FEELINGS = ['excellent', 'good', 'fair', 'poor'] as const;
@@ -34,10 +34,17 @@ export function PracticeLogForm({ practice, today }: PracticeLogFormProps) {
     IDLE,
   );
   const errors = state.status === 'error' ? state.fieldErrors : {};
+  const form = useResetOnSuccess(state);
   return (
-    <ActionForm action={action} isPending={isPending} className="space-y-5" autoComplete="off">
+    <ActionForm
+      ref={form}
+      action={action}
+      isPending={isPending}
+      className="space-y-5"
+      autoComplete="off"
+    >
       <FormError state={state} />
-      {state.status === 'success' ? <Alert tone="success">{t('logged')}</Alert> : null}
+      <FormSuccess state={state}>{t('logged')}</FormSuccess>
       <input type="hidden" name="practiceId" value={practice.id} />
       <div className="grid gap-5 sm:grid-cols-2">
         <FormField label={t('date')} error={errors.date}>

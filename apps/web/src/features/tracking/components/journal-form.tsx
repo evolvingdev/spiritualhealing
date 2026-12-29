@@ -3,7 +3,7 @@
 import type { JournalEntry } from '@spiritualhealing/shared';
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useActionState, useState } from 'react';
+import { useActionState, useId, useState } from 'react';
 import { ActionForm } from '@/components/forms/action-form';
 import { FormField } from '@/components/forms/form-field';
 import { FormError } from '@/components/forms/form-message';
@@ -110,6 +110,7 @@ function GratitudeItems({ saved, error }: GratitudeItemsProps) {
   const t = useTranslations('Journal');
   const fieldErrors = useTranslations('FieldErrors');
   const [count, setCount] = useState(Math.max(FIRST_ITEMS, saved.length));
+  const errorId = useId();
   return (
     <fieldset>
       <legend className="text-sm font-medium">{t('items')}</legend>
@@ -120,13 +121,17 @@ function GratitudeItems({ saved, error }: GratitudeItemsProps) {
               name="items"
               maxLength={300}
               aria-label={t('itemLabel', { number: index + 1 })}
+              aria-invalid={error === undefined ? undefined : true}
+              aria-describedby={error === undefined ? undefined : errorId}
               defaultValue={saved[index] ?? ''}
             />
           </li>
         ))}
       </ol>
       {error === undefined ? null : (
-        <p className="mt-1 text-sm font-medium text-danger">{fieldErrors(error)}</p>
+        <p id={errorId} className="mt-1 text-sm font-medium text-danger">
+          {fieldErrors(error)}
+        </p>
       )}
       {count >= MAX_ITEMS ? null : (
         <Button

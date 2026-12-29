@@ -29,6 +29,9 @@ export interface ActionFormProps extends Omit<ComponentProps<'form'>, 'action' |
  */
 export function ActionForm({ action, isPending, children, ...props }: ActionFormProps) {
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    if (event.target !== event.currentTarget) {
+      return; // Another form's event, passing through.
+    }
     event.preventDefault();
     const formData = new FormData(event.currentTarget, event.nativeEvent.submitter);
     if (!isPending) {

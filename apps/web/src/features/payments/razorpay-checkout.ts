@@ -4,6 +4,8 @@ const SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
 /** The brand's indigo, as the checkout only takes hex colours. */
 const THEME_COLOR = '#4338ca';
 const SECOND_MS = 1000;
+/** A script that neither arrives nor fails must not leave the client waiting for ever. */
+const SCRIPT_TIMEOUT_MS = 15_000;
 
 /** What the checkout hands back. Signed by Razorpay; our API checks the signature. */
 export interface CheckoutResponse {
@@ -45,6 +47,7 @@ export function loadRazorpay(): Promise<boolean> {
     script.src = SCRIPT_URL;
     script.async = true;
     const finish = () => {
+      clearTimeout(timer);
       const isUsable = window.Razorpay !== undefined;
       if (!isUsable) {
         loading = undefined;
@@ -52,6 +55,7 @@ export function loadRazorpay(): Promise<boolean> {
       }
       resolve(isUsable);
     };
+    const timer = setTimeout(finish, SCRIPT_TIMEOUT_MS);
     script.onload = finish;
     script.onerror = finish;
     document.head.append(script);
@@ -66,14 +70,15 @@ export interface OpenCheckoutOptions {
   readonly onDismissed: () => void;
 }
 
+/** Opens Razorpay's window. False if it could not: the script is theirs, and may misbehave. */
 export function openCheckout(
   { keyId, orderId, amountMinor, currency, payBefore }: PaymentCheckout,
   { description, onPaid, onDismissed }: OpenCheckoutOptions,
-): void {
+): boolean {
   if (window.Razorpay === undefined) {
-    throw new Error('The checkout script did not start');
+    return false;
   }
-  new window.Razorpay({
+  const options: RazorpayOptions = {
     key: keyId,
     order_id: orderId,
     amount: amountMinor,
@@ -84,5 +89,12 @@ export function openCheckout(
     theme: { color: THEME_COLOR },
     handler: onPaid,
     modal: { ondismiss: onDismissed, confirm_close: true },
-  }).open();
+  };
+  try {
+    new window.Razorpay(options).open();
+    return true;
+  } catch {
+    // Whatever went wrong inside their script, the client is told that the window did not open.
+    return false;
+  }
 }

@@ -49,6 +49,13 @@
     color-scheme: light;
   }
 
+  /* Keeps a focused control clear of the navigation bar at the bottom of a phone. */
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: 6rem;
+    }
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

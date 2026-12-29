@@ -3,6 +3,7 @@ import { Video } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Detail, DetailsList } from '@/components/ui/details-list';
@@ -14,8 +15,9 @@ import { getViewerTimeZone } from '@/features/account/viewer-time-zone';
 import { getOwnBooking } from '@/features/bookings/booking-queries';
 import { BookingStatus, WhenDetail } from '@/features/bookings/components/booking-summary';
 import { CancelBooking } from '@/features/bookings/components/cancel-booking';
-import { HoldCountdown } from '@/features/bookings/components/hold-countdown';
+import { RefreshingCountdown } from '@/features/bookings/components/refreshing-countdown';
 import { isRefundable } from '@/features/bookings/refundable';
+import { findReceipt } from '@/features/payments/payment-queries';
 import { ClientMessages } from '@/i18n/client-messages';
 import { getPathname, Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/format/money';
@@ -36,7 +38,18 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
   const { bookingId } = await params;
   await requireRole('client', `/bookings/${bookingId}`);
   const [booking, timeZone] = await Promise.all([getOwnBooking(bookingId), getViewerTimeZone()]);
-  const notice = await readNotice(searchParams, ['paid', 'moved']);
+  const notice = await readNotice(searchParams, [
+    'paid',
+    'moved',
+    'cancelled',
+    'changed',
+    'intakeSaved',
+  ]);
+  // Only a booking that was given up can have been paid for or not. Its receipt tells.
+  const isGivenUp = booking.status === 'expired' || booking.status === 'cancelled';
+  const receipt = isGivenUp ? await findReceipt(booking.id) : null;
+  const isPaid =
+    receipt !== null || booking.status === 'confirmed' || booking.status === 'completed';
   const t = await getTranslations('Booking');
   const format = await getFormatter();
   return (
@@ -48,9 +61,8 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
         >
           <BookingStatus status={booking.status} />
         </PageHeader>
-        {notice === 'moved' ? <Alert tone="success">{t('moved')}</Alert> : null}
-        {notice === 'paid' ? <PaymentOutcome status={booking.status} /> : null}
-        <NextStep booking={booking} timeZone={timeZone} />
+        <Notice notice={notice} status={booking.status} />
+        <NextStep booking={booking} timeZone={timeZone} isPaid={isPaid} />
         <Card>
           <DetailsList>
             <WhenDetail session={booking} timeZone={timeZone} />
@@ -67,7 +79,7 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
             <CancellationDetails booking={booking} timeZone={timeZone} />
           </DetailsList>
         </Card>
-        <Papers booking={booking} />
+        <Papers booking={booking} isPaid={isPaid} />
         <Changes booking={booking} />
       </div>
     </ClientMessages>
@@ -79,19 +91,33 @@ interface BookingPartProps {
   readonly timeZone: string;
 }
 
-/** After paying: what the API says became of it, whatever the address claims. */
-async function PaymentOutcome({ status }: Pick<ClientBooking, 'status'>) {
+interface NoticeProps {
+  readonly notice: 'paid' | 'moved' | 'cancelled' | 'changed' | 'intakeSaved' | null;
+  readonly status: ClientBooking['status'];
+}
+
+/**
+ * What the client just did. The address only says which message to look at; whether it is shown
+ * depends on what the API says of the booking, so an old or forged link claims nothing.
+ */
+async function Notice({ notice, status }: NoticeProps) {
   const t = await getTranslations('Booking');
-  if (status === 'confirmed') {
-    return <Alert tone="success">{t('paid')}</Alert>;
+  if (notice === null) {
+    return null;
   }
-  return status === 'expired' || status === 'cancelled' ? (
-    <Alert tone="info">{t('paidTooLate')}</Alert>
-  ) : null;
+  if (notice === 'changed') {
+    return <AnnouncedAlert tone="error">{t('changed')}</AnnouncedAlert>;
+  }
+  const isTrue = status === (notice === 'cancelled' ? 'cancelled' : 'confirmed');
+  return isTrue ? <AnnouncedAlert tone="success">{t(notice)}</AnnouncedAlert> : null;
 }
 
 /** What the client can do about this booking right now, if anything. */
-async function NextStep({ booking, timeZone }: BookingPartProps) {
+async function NextStep({
+  booking,
+  timeZone,
+  isPaid,
+}: BookingPartProps & { readonly isPaid: boolean }) {
   const t = await getTranslations('Booking');
   const format = await getFormatter();
   if (booking.status === 'pending_payment' && booking.holdExpiresAt !== null) {
@@ -104,7 +130,7 @@ async function NextStep({ booking, timeZone }: BookingPartProps) {
         <CardTitle id="hold-title">{t('holdTitle')}</CardTitle>
         <CardDescription>{t('holdDescription', { time: until })}</CardDescription>
         <p>
-          <HoldCountdown expiresAt={booking.holdExpiresAt} />
+          <RefreshingCountdown expiresAt={booking.holdExpiresAt} />
         </p>
         <Button asChild>
           {/* Not an in-app link: the payment page needs a full load for its own security policy. */}
@@ -116,7 +142,7 @@ async function NextStep({ booking, timeZone }: BookingPartProps) {
     );
   }
   if (booking.status === 'expired') {
-    return <Alert tone="info">{t('expiredNotice')}</Alert>;
+    return <Alert tone="info">{t(isPaid ? 'paidTooLate' : 'expiredNotice')}</Alert>;
   }
   if (booking.meetingUrl === null) {
     return null;
@@ -176,10 +202,15 @@ async function CancellationDetails({ booking, timeZone }: BookingPartProps) {
 }
 
 /** What goes with the session: the client's own words beforehand, and the receipt. */
-async function Papers({ booking }: { readonly booking: ClientBooking }) {
+async function Papers({
+  booking,
+  isPaid,
+}: {
+  readonly booking: ClientBooking;
+  readonly isPaid: boolean;
+}) {
   const t = await getTranslations('Booking');
   const hasSession = booking.status === 'confirmed' || booking.status === 'completed';
-  const isPaid = hasSession || (booking.status === 'cancelled' && (booking.refundMinor ?? 0) > 0);
   const papers = [
     ...(hasSession ? (['intake'] as const) : []),
     ...(isPaid ? (['receipt'] as const) : []),
@@ -206,12 +237,12 @@ async function Changes({ booking }: { readonly booking: ClientBooking }) {
   if (!booking.canCancel && !booking.canReschedule) {
     return null;
   }
-  const isPaid = booking.status === 'confirmed';
-  const isRefundPromised = isRefundable(booking);
-  const consequence = !isPaid
+  const isConfirmed = booking.status === 'confirmed';
+  const expectedRefundMinor = isRefundable(booking) ? booking.priceMinor : 0;
+  const consequence = !isConfirmed
     ? t('cancelHold')
-    : isRefundPromised
-      ? t('cancelWithRefund', { amount: formatMoney(format, booking.priceMinor) })
+    : expectedRefundMinor > 0
+      ? t('cancelWithRefund', { amount: formatMoney(format, expectedRefundMinor) })
       : t('cancelWithoutRefund');
   return (
     <section aria-label={t('changes')} className="flex flex-wrap items-start gap-3">
@@ -223,9 +254,11 @@ async function Changes({ booking }: { readonly booking: ClientBooking }) {
       {booking.canCancel ? (
         <CancelBooking
           bookingId={booking.id}
-          cancelledBy="client"
           consequence={consequence}
-          isRefundPromised={isRefundPromised}
+          expected={{
+            expectedStatus: isConfirmed ? 'confirmed' : 'pending_payment',
+            expectedRefundMinor,
+          }}
         />
       ) : null}
     </section>

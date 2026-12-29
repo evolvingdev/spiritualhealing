@@ -20,20 +20,22 @@ export function ChangePasswordForm() {
     IDLE,
   );
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <div className="space-y-4">
       <FormOutcome state={state} returnTo={SECURITY_PATH} />
-      {state.status === 'success' ? (
-        <Alert tone="success">{t('Security.passwordChanged')}</Alert>
-      ) : null}
-      <FormField
-        label={t('Fields.newPassword')}
-        hint={t('Fields.passwordHint')}
-        error={state.status === 'error' ? state.fieldErrors.password : undefined}
-      >
-        <PasswordInput name="password" autoComplete="new-password" required minLength={12} />
-      </FormField>
-      <SubmitButton>{t('Security.passwordSubmit')}</SubmitButton>
-    </form>
+      <form action={action} className="space-y-4" noValidate>
+        {state.status === 'success' ? (
+          <Alert tone="success">{t('Security.passwordChanged')}</Alert>
+        ) : null}
+        <FormField
+          label={t('Fields.newPassword')}
+          hint={t('Fields.passwordHint')}
+          error={state.status === 'error' ? state.fieldErrors.password : undefined}
+        >
+          <PasswordInput name="password" autoComplete="new-password" required minLength={12} />
+        </FormField>
+        <SubmitButton>{t('Security.passwordSubmit')}</SubmitButton>
+      </form>
+    </div>
   );
 }
 
@@ -44,25 +46,27 @@ export function ChangeEmailForm() {
     IDLE,
   );
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <div className="space-y-4">
       <FormOutcome state={state} returnTo={SECURITY_PATH} />
-      {state.status === 'success' ? (
-        <Alert tone="success">{t('Security.emailRequested')}</Alert>
-      ) : null}
-      <FormField
-        label={t('Fields.newEmail')}
-        error={state.status === 'error' ? state.fieldErrors.email : undefined}
-      >
-        <Input
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          defaultValue={state.status === 'error' ? state.values.email : undefined}
-        />
-      </FormField>
-      <SubmitButton>{t('Security.emailSubmit')}</SubmitButton>
-    </form>
+      <form action={action} className="space-y-4" noValidate>
+        {state.status === 'success' ? (
+          <Alert tone="success">{t('Security.emailRequested')}</Alert>
+        ) : null}
+        <FormField
+          label={t('Fields.newEmail')}
+          error={state.status === 'error' ? state.fieldErrors.email : undefined}
+        >
+          <Input
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            defaultValue={state.status === 'error' ? state.values.email : undefined}
+          />
+        </FormField>
+        <SubmitButton>{t('Security.emailSubmit')}</SubmitButton>
+      </form>
+    </div>
   );
 }
 

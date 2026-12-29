@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { z } from 'zod';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pager } from '@/components/ui/pager';
@@ -39,7 +39,7 @@ export default async function PayoutsPage({
           description={t('description')}
           back={{ href: '/admin', label: t('back') }}
         />
-        {notice === null ? null : <Alert tone="success">{t(notice)}</Alert>}
+        {notice === null ? null : <AnnouncedAlert tone="success">{t(notice)}</AnnouncedAlert>}
         {items.length === 0 ? (
           <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} />
         ) : (

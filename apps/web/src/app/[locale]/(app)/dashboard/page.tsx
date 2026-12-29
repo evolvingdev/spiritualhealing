@@ -49,6 +49,7 @@ export default async function DashboardPage() {
             personName={next.practitioner?.displayName ?? null}
             href={`/bookings/${next.id}`}
             timeZone={timeZone}
+            headingLevel="h3"
           />
         )}
       </section>

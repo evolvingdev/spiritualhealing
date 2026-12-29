@@ -15,6 +15,7 @@ export interface ConfirmDeleteProps {
   /** What identifies the thing to delete. */
   readonly fields: Readonly<Record<string, string>>;
   readonly trigger: string;
+  readonly triggerLabel?: string;
   readonly title: string;
   readonly consequence: string;
 }
@@ -24,14 +25,20 @@ export function ConfirmDelete({
   action: remove,
   fields,
   trigger,
+  triggerLabel,
   title,
   consequence,
 }: ConfirmDeleteProps) {
   const t = useTranslations('Common');
   const [state, action] = useActionState<ActionState<never>, FormData>(remove, IDLE);
   return (
-    <ConfirmDialog trigger={trigger} title={title} dismissLabel={t('keepIt')}>
-      <p>{consequence}</p>
+    <ConfirmDialog
+      trigger={trigger}
+      triggerLabel={triggerLabel}
+      title={title}
+      consequence={consequence}
+      dismissLabel={t('keepIt')}
+    >
       <form action={action} className="space-y-4">
         <FormError state={state} />
         {Object.entries(fields).map(([name, value]) => (

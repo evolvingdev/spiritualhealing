@@ -98,6 +98,14 @@ export async function arrangeConfirmedBooking(
   return bookingId;
 }
 
+/** What a payment does to a held booking, as if it had just arrived. */
+export async function confirmHeldBooking(bookingId: string): Promise<void> {
+  await withDatabase(
+    (sql) => sql`update app.bookings set status = 'confirmed', confirmed_at = now()
+      where id = ${bookingId}`,
+  );
+}
+
 export async function countBookings(clientId: string): Promise<number> {
   const rows = await withDatabase(
     (sql) => sql<{ total: number }[]>`select count(*)::int as total from app.bookings

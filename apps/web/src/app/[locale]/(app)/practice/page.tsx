@@ -3,6 +3,7 @@ import { CircleCheck, CircleDashed } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -55,7 +56,7 @@ export default async function PracticePage({
       <PageHeader title={t('title')} description={profile.displayName}>
         <VisibilityBadge profile={profile} />
       </PageHeader>
-      {notice === null ? null : <Alert tone="success">{t(notice)}</Alert>}
+      {notice === null ? null : <AnnouncedAlert tone="success">{t(notice)}</AnnouncedAlert>}
       {profile.isSuspended ? <Alert tone="error">{t('suspendedNotice')}</Alert> : null}
       <VisibilityCard profile={profile} />
       <nav aria-label={t('manage')}>

@@ -2,17 +2,17 @@
 
 import { Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useActionState, useId, useState, type ReactNode } from 'react';
+import { useActionState, useId, useRef, useState, type ReactNode } from 'react';
 import { ActionForm } from '@/components/forms/action-form';
-import { FormError } from '@/components/forms/form-message';
+import { FormError, FormSuccess } from '@/components/forms/form-message';
 import { SubmitButton } from '@/components/forms/submit-button';
-import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { IDLE, type ActionState } from '@/lib/forms/action-state';
 import { saveWeeklyHours } from '../availability-actions';
 import {
   copyMondayToWorkingDays,
+  findProblemDays,
   toDraft,
   toWeeklyHours,
   WEEKDAYS,
@@ -34,13 +34,16 @@ export function WeeklyHoursForm({ hours }: { readonly hours: readonly WeeklyHour
     saveWeeklyHours,
     IDLE,
   );
+  // Once saving was refused, the days at fault are marked until they are put right.
+  const problems =
+    state.status === 'error' && state.error === 'invalid_hours' ? findProblemDays(draft) : [];
   const setDay = (weekday: Weekday, periods: readonly Period[]) => {
     setDraft((current) => ({ ...current, [weekday]: periods }));
   };
   return (
     <ActionForm action={action} isPending={isPending} className="space-y-5">
       <FormError state={state} />
-      {state.status === 'success' ? <Alert tone="success">{t('hoursSaved')}</Alert> : null}
+      <FormSuccess state={state}>{t('hoursSaved')}</FormSuccess>
       <input type="hidden" name="weeklyHours" value={JSON.stringify(toWeeklyHours(draft))} />
       <div className="divide-y divide-border">
         {WEEKDAYS.map((weekday) => (
@@ -48,6 +51,7 @@ export function WeeklyHoursForm({ hours }: { readonly hours: readonly WeeklyHour
             key={weekday}
             name={t(`weekday${weekday}`)}
             periods={draft[weekday]}
+            hasProblem={problems.includes(weekday)}
             onChange={(periods) => {
               setDay(weekday, periods);
             }}
@@ -76,13 +80,23 @@ export function WeeklyHoursForm({ hours }: { readonly hours: readonly WeeklyHour
 interface DayProps {
   readonly name: string;
   readonly periods: readonly Period[];
+  readonly hasProblem: boolean;
   readonly onChange: (periods: readonly Period[]) => void;
   readonly children: ReactNode;
 }
 
-function Day({ name, periods, onChange, children }: DayProps) {
+function Day({ name, periods, hasProblem, onChange, children }: DayProps) {
   const t = useTranslations('PracticeAvailability');
   const nameId = useId();
+  const problemId = `${nameId}-problem`;
+  const addButton = useRef<HTMLButtonElement>(null);
+  const inputProps = {
+    type: 'time',
+    required: true,
+    'aria-invalid': hasProblem ? true : undefined,
+    'aria-describedby': hasProblem ? problemId : undefined,
+    className: TIME_INPUT_CLASSES,
+  } as const;
   const update = (key: string, change: Partial<Period>) => {
     onChange(periods.map((period) => (period.key === key ? { ...period, ...change } : period)));
   };
@@ -104,25 +118,21 @@ function Day({ name, periods, onChange, children }: DayProps) {
           return (
             <div key={period.key} className="flex items-center gap-2">
               <Input
-                type="time"
-                required
+                {...inputProps}
                 aria-label={t('startLabel', position)}
                 value={period.start}
                 onChange={(event) => {
                   update(period.key, { start: event.target.value });
                 }}
-                className={TIME_INPUT_CLASSES}
               />
               <span aria-hidden="true">–</span>
               <Input
-                type="time"
-                required
+                {...inputProps}
                 aria-label={t('endLabel', position)}
                 value={period.end}
                 onChange={(event) => {
                   update(period.key, { end: event.target.value });
                 }}
-                className={TIME_INPUT_CLASSES}
               />
               <Button
                 variant="ghost"
@@ -130,6 +140,8 @@ function Day({ name, periods, onChange, children }: DayProps) {
                 className="shrink-0 px-3"
                 onClick={() => {
                   onChange(periods.filter(({ key }) => key !== period.key));
+                  // This button is about to disappear; go to the one that adds hours back.
+                  addButton.current?.focus();
                 }}
               >
                 <Trash2 aria-hidden="true" className="size-4" />
@@ -137,8 +149,14 @@ function Day({ name, periods, onChange, children }: DayProps) {
             </div>
           );
         })}
+        {hasProblem ? (
+          <p id={problemId} className="text-sm font-medium text-danger">
+            {t('dayProblem')}
+          </p>
+        ) : null}
         <div className="flex flex-wrap gap-2">
           <Button
+            ref={addButton}
             variant="ghost"
             className="px-2 text-sm"
             aria-label={t('addPeriodLabel', { day: name })}

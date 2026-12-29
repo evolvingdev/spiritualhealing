@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { LANGUAGE_NAMES } from '@/i18n/language-names';
@@ -10,12 +11,13 @@ export function LocaleSwitcher() {
   const t = useTranslations('Common');
   const current = useLocale();
   const pathname = usePathname();
+  const query = Object.fromEntries(useSearchParams());
   return (
     <nav aria-label={t('language')} className="flex gap-1 text-sm">
       {routing.locales.map((locale) => (
         <Link
           key={locale}
-          href={pathname}
+          href={{ pathname, query }}
           locale={locale}
           lang={locale}
           aria-current={locale === current ? 'true' : undefined}

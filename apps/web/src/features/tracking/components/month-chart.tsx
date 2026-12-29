@@ -55,8 +55,11 @@ export function MonthChart({ title, summary, description, days, max }: MonthChar
         <div aria-hidden="true" className="min-w-0 flex-1">
           <div
             className="flex h-24 border-t border-b border-border"
-            onPointerLeave={() => {
-              setActive(null);
+            onPointerLeave={({ pointerType }) => {
+              // Lifting a finger also "leaves"; the day it tapped should stay named.
+              if (pointerType !== 'touch') {
+                setActive(null);
+              }
             }}
           >
             {days.map((day) => (

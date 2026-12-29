@@ -2,7 +2,7 @@ import type { JournalEntry } from '@spiritualhealing/shared';
 import { PenLine } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
@@ -48,7 +48,7 @@ export default async function JournalPage({
       >
         {items.length === 0 ? null : writeButton}
       </PageHeader>
-      {notice === null ? null : <Alert tone="success">{t(notice)}</Alert>}
+      {notice === null ? null : <AnnouncedAlert tone="success">{t(notice)}</AnnouncedAlert>}
       {items.length === 0 ? (
         <EmptyState title={t('emptyTitle')} description={t('emptyDescription')}>
           {writeButton}

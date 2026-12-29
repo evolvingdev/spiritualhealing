@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   copyMondayToWorkingDays,
+  findProblemDays,
   toDraft,
   toWeeklyHours,
   type WeeklyHoursEntry,
@@ -30,5 +31,32 @@ describe('weekly hours draft', () => {
     expect(copied[7]).toEqual([]);
     const keys = Object.values(copied).flatMap((periods) => periods.map(({ key }) => key));
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it.each<[string, [string, string][], boolean]>([
+    [
+      'one after the other',
+      [
+        ['09:00', '12:00'],
+        ['12:00', '13:00'],
+      ],
+      false,
+    ],
+    ['until midnight', [['20:00', '00:00']], false],
+    ['ending first', [['12:00', '09:00']], true],
+    ['of no length', [['09:00', '09:00']], true],
+    [
+      'overlapping, in any order',
+      [
+        ['11:00', '13:00'],
+        ['09:00', '12:00'],
+      ],
+      true,
+    ],
+    ['not filled in', [['', '12:00']], true],
+  ])('points at a day with periods %s', (_case, periods, isProblem) => {
+    const day = periods.map(([start, end], index) => ({ key: String(index), start, end }));
+    const week = { ...toDraft([], String), 3: day };
+    expect(findProblemDays(week)).toEqual(isProblem ? [3] : []);
   });
 });

@@ -9,8 +9,9 @@ const startPayment = vi.fn<typeof actions.startPayment>();
 const verifyPayment = vi.fn<typeof actions.verifyPayment>();
 const readOutcome = vi.fn<typeof actions.readOutcome>();
 const loadPage = vi.fn<(url: string) => void>();
+const wasLoadedHere = vi.fn<() => boolean>();
 vi.mock('../payment-actions', () => ({ startPayment, verifyPayment, readOutcome }));
-vi.mock('@/lib/full-page-load', () => ({ loadPage }));
+vi.mock('@/lib/full-page-load', () => ({ loadPage, wasLoadedHere }));
 
 const { Checkout } = await import('./checkout');
 
@@ -18,6 +19,7 @@ type Options = ConstructorParameters<NonNullable<Window['Razorpay']>>[0];
 
 const BOOKING_ID = '6f1c1a52-1f6a-4f43-9d1e-6a1d2a8c1b11';
 const PAID = { razorpay_payment_id: 'pay_ABCDEF123456', razorpay_signature: 'a'.repeat(64) };
+const BOOKING_URL = `/bookings/${BOOKING_ID}`;
 let opened: Options[] = [];
 
 class FakeRazorpay {
@@ -43,12 +45,14 @@ function scriptAnswers(outcome: 'works' | 'is blocked' | 'is empty'): void {
   });
 }
 
-function renderCheckout(): void {
+function renderCheckout(holdExpiresAt = new Date(Date.now() + 600_000)): void {
   renderWithIntl(
     <Checkout
       bookingId={BOOKING_ID}
       payLabel="Pay ₹1,500"
-      bookingUrl={`/bookings/${BOOKING_ID}`}
+      deadlineLabel="Pay by 10:15 pm."
+      holdExpiresAt={holdExpiresAt.toISOString()}
+      bookingUrl={BOOKING_URL}
     />,
   );
 }
@@ -57,6 +61,8 @@ const pay = () => userEvent.click(screen.getByRole('button', { name: 'Pay ₹1,5
 
 beforeEach(() => {
   opened = [];
+  wasLoadedHere.mockReturnValue(true);
+  readOutcome.mockResolvedValue({ ok: true, data: { status: 'pending_payment' } });
   startPayment.mockResolvedValue({
     ok: true,
     data: {
@@ -74,7 +80,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.restoreAllMocks();
-  for (const mock of [startPayment, verifyPayment, readOutcome, loadPage]) {
+  for (const mock of [startPayment, verifyPayment, readOutcome, loadPage, wasLoadedHere]) {
     mock.mockReset();
   }
 });
@@ -166,14 +172,36 @@ describe('Checkout', () => {
     expect(screen.queryByRole('button', { name: 'Pay ₹1,500' })).toBeNull();
   });
 
+  it.each(['service_unavailable', 'rate_limited', 'internal_error'] as const)(
+    'never offers to pay again once paid, even if the API answers %s',
+    async (error) => {
+      scriptAnswers('works');
+      verifyPayment.mockResolvedValue({ ok: false, error });
+      renderCheckout();
+      await pay();
+      await vi.waitFor(() => {
+        expect(opened).toHaveLength(1);
+      });
+      vi.useFakeTimers();
+      act(() => {
+        opened[0]?.handler(PAID);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(40_000));
+      expect(screen.getByRole('status').textContent).toMatch(/do not need to pay again/);
+      expect(screen.queryByRole('button', { name: 'Pay ₹1,500' })).toBeNull();
+      // The result is handed over again each time, until the API has it.
+      expect(verifyPayment.mock.calls.length).toBeGreaterThan(5);
+    },
+  );
+
   it('survives a dropped connection before and after paying', async () => {
     startPayment.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     renderCheckout();
     await pay();
     expect((await screen.findByRole('alert')).textContent).toMatch(/could not reach/);
 
-    verifyPayment.mockRejectedValue(new TypeError('Failed to fetch'));
-    readOutcome.mockResolvedValue({ ok: true, data: { status: 'confirmed' } });
+    verifyPayment.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    verifyPayment.mockResolvedValue({ ok: true, data: { status: 'confirmed' } });
     await pay();
     await vi.waitFor(() => {
       expect(opened).toHaveLength(1);
@@ -186,7 +214,59 @@ describe('Checkout', () => {
     expect(loadPage).toHaveBeenCalledOnce();
   });
 
-  it('says that nothing was paid when the window is closed', async () => {
+  it('looks first whether the client paid when the window is closed', async () => {
+    scriptAnswers('works');
+    readOutcome.mockResolvedValue({ ok: true, data: { status: 'confirmed' } });
+    renderCheckout();
+    await pay();
+    await vi.waitFor(() => {
+      expect(opened).toHaveLength(1);
+    });
+    act(() => {
+      opened[0]?.modal.ondismiss();
+    });
+    await vi.waitFor(() => {
+      expect(loadPage).toHaveBeenCalledWith(`${BOOKING_URL}?notice=paid`);
+    });
+  });
+
+  it('says so when Razorpay’s script fails to open its window', async () => {
+    scriptAnswers('works');
+    vi.spyOn(FakeRazorpay.prototype, 'open').mockImplementation(() => {
+      throw new Error('their mistake');
+    });
+    renderCheckout();
+    await pay();
+    expect((await screen.findByRole('alert')).textContent).toMatch(/could not open/);
+    expect(screen.getByRole('button', { name: 'Pay ₹1,500' })).toBeDefined();
+  });
+
+  it('loads itself anew when it was reached without a page load', () => {
+    wasLoadedHere.mockReturnValue(false);
+    renderCheckout();
+    expect(loadPage).toHaveBeenCalledWith(window.location.href);
+  });
+
+  it('leaves with a full page load when the time is up, but not during a payment', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    scriptAnswers('works');
+    renderCheckout(new Date(Date.now() + 2_000));
+    await pay();
+    await vi.waitFor(() => {
+      expect(opened).toHaveLength(1);
+    });
+    await act(() => vi.advanceTimersByTimeAsync(12_000));
+    expect(loadPage).not.toHaveBeenCalled();
+    act(() => {
+      opened[0]?.modal.ondismiss();
+    });
+    // First the page takes note that the window is closed, then time goes on.
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    await act(() => vi.advanceTimersByTimeAsync(6_000));
+    expect(loadPage).toHaveBeenCalledWith(BOOKING_URL);
+  });
+
+  it('invites the client to try again when the window is closed', async () => {
     scriptAnswers('works');
     renderCheckout();
     await pay();
@@ -196,7 +276,7 @@ describe('Checkout', () => {
     act(() => {
       opened[0]?.modal.ondismiss();
     });
-    expect(screen.getByRole('status').textContent).toMatch(/nothing was paid/);
+    expect((await screen.findByRole('status')).textContent).toMatch(/you can try again/);
     expect(verifyPayment).not.toHaveBeenCalled();
   });
 

@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Info } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { cn } from '@/lib/class-names';
 
 type Tone = 'error' | 'success' | 'info';
@@ -17,16 +17,18 @@ export interface AlertProps {
   readonly children: ReactNode;
   readonly id?: string;
   readonly className?: string;
+  readonly ref?: Ref<HTMLDivElement>;
 }
 
 /**
  * Errors are announced immediately (`role="alert"`); success and info politely
  * (`role="status"`). An icon accompanies the colour, so colour is never the only signal.
  */
-export function Alert({ tone, children, id, className }: AlertProps) {
+export function Alert({ tone, children, id, className, ref }: AlertProps) {
   const Icon = TONE_ICONS[tone];
   return (
     <div
+      ref={ref}
       id={id}
       role={tone === 'error' ? 'alert' : 'status'}
       tabIndex={-1}

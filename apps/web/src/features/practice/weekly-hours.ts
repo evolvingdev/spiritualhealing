@@ -57,3 +57,19 @@ export function copyMondayToWorkingDays(
   ]);
   return { ...draft, ...(Object.fromEntries(copies) as Partial<WeekDraft>) };
 }
+
+/**
+ * The days whose periods end before they begin, or overlap, so the form can point at them. The
+ * API checks the same and has the last word.
+ */
+export function findProblemDays(draft: WeekDraft): Weekday[] {
+  return WEEKDAYS.filter((weekday) => {
+    const periods = toWeeklyHours(draft)
+      .filter((entry) => entry.weekday === weekday)
+      .toSorted((a, b) => a.start.localeCompare(b.start));
+    return periods.some(
+      ({ start, end }, index) =>
+        start === '' || end === '' || end <= start || start < (periods[index - 1]?.end ?? ''),
+    );
+  });
+}

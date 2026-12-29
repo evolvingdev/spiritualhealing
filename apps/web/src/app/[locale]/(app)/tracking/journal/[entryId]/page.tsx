@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ConfirmDelete } from '@/components/forms/confirm-delete';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { PageHeader } from '@/components/ui/page-header';
@@ -37,7 +37,7 @@ export default async function JournalEntryPage({
         description={[t(entry.kind), ...(entry.mood === null ? [] : [entry.mood])].join(' · ')}
         back={{ href: '/tracking/journal', label: t('backToJournal') }}
       />
-      {notice === null ? null : <Alert tone="success">{t(notice)}</Alert>}
+      {notice === null ? null : <AnnouncedAlert tone="success">{t(notice)}</AnnouncedAlert>}
       <Card className="space-y-6">
         {entry.kind === 'free_text' ? (
           <p className="text-lg leading-8 break-words whitespace-pre-line">{entry.text}</p>

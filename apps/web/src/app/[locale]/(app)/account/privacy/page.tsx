@@ -2,7 +2,7 @@ import type { ConsentResponse } from '@spiritualhealing/shared';
 import { Download } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
@@ -32,7 +32,7 @@ export default async function PrivacyPage({
 }) {
   // A person's rights do not depend on accepting the current terms.
   await requireAccount({ returnTo: PATHNAME, allowPendingPolicies: true });
-  const notice = await readNotice(searchParams, ['signInAgain', 'exportFailed']);
+  const notice = await readNotice(searchParams, ['signInAgain', 'exportFailed', 'withdrawn']);
   const consents = await listConsents();
   const t = await getTranslations('Privacy');
   const exportUrl = getPathname({ href: `${PATHNAME}/export`, locale: await getLocale() });
@@ -44,6 +44,9 @@ export default async function PrivacyPage({
           description={t('description')}
           back={{ href: '/account', label: t('back') }}
         />
+        {notice === 'withdrawn' ? (
+          <AnnouncedAlert tone="success">{t('withdrawn')}</AnnouncedAlert>
+        ) : null}
         <Card aria-labelledby="consents-title">
           <CardTitle id="consents-title">{t('consentsTitle')}</CardTitle>
           <ul className="mt-3 divide-y divide-border">
@@ -60,7 +63,9 @@ export default async function PrivacyPage({
             <CardDescription>{t('exportDescription')}</CardDescription>
           </div>
           {notice === 'signInAgain' ? <ReauthenticationPrompt returnTo={PATHNAME} /> : null}
-          {notice === 'exportFailed' ? <Alert tone="error">{t('exportFailed')}</Alert> : null}
+          {notice === 'exportFailed' ? (
+            <AnnouncedAlert tone="error">{t('exportFailed')}</AnnouncedAlert>
+          ) : null}
           {/* A plain form: the answer is a file, not a page. */}
           <form method="post" action={exportUrl}>
             <Button type="submit" variant="secondary">

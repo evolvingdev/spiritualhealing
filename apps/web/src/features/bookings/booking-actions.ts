@@ -1,21 +1,21 @@
 'use server';
 
 import {
+  cancelBookingRequestSchema,
   clientBookingSchema,
   createBookingRequestSchema,
   idempotencyKeySchema,
   practitionerBookingSchema,
   rescheduleBookingRequestSchema,
 } from '@spiritualhealing/shared';
-import { refresh } from 'next/cache';
 import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 import { getPathname, redirect } from '@/i18n/navigation';
 import { queryApi, type ApiResult } from '@/lib/api/api-client';
 import { actionError, errorKeyForApiFailure, type ActionState } from '@/lib/forms/action-state';
 import { readTextFields } from '@/lib/forms/form-data';
+import { forgetVisitedPages } from '@/lib/forget-visited-pages';
 import { toSafeInternalPath } from '@/lib/security/safe-redirect';
-import { isRefundable } from './refundable';
 
 const newBookingSchema = createBookingRequestSchema.extend({
   idempotencyKey: idempotencyKeySchema,
@@ -96,63 +96,63 @@ export async function rescheduleBooking(
     : actionError(errorKeyForApiFailure(result));
 }
 
-const cancelSchema = z.object({
+/** What the dialog said, in the API's own terms. The API cancels only if it is still true. */
+const cancelSchema = cancelBookingRequestSchema.extend({
   bookingId: z.uuid(),
-  /** What the dialog promised. The API decides; this makes sure the promise still holds. */
-  promisedRefund: z.enum(['full', 'none']),
+  expectedRefundMinor: z.coerce.number().pipe(cancelBookingRequestSchema.shape.expectedRefundMinor),
 });
 
 export async function cancelOwnBooking(
-  _previous: ActionState<'cancelled'>,
+  _previous: ActionState<never>,
   formData: FormData,
-): Promise<ActionState<'cancelled'>> {
+): Promise<ActionState<never>> {
   const parsed = cancelSchema.safeParse(readTextFields(formData));
   if (!parsed.success) {
     return actionError('internal_error');
   }
-  const { bookingId, promisedRefund } = parsed.data;
-  const path = `/bookings/${bookingId}`;
-  if (promisedRefund === 'full') {
-    // The page may have been open since before the deadline. Never cancel on a stale promise.
-    const current = await queryApi({ method: 'GET', path, responseSchema: clientBookingSchema });
-    if (!current.ok) {
-      return actionError(errorKeyForApiFailure(current));
-    }
-    if (!isRefundable(current.data)) {
-      refresh();
-      return actionError('refund_changed');
-    }
-  }
-  return finishCancellation(
+  const { bookingId, ...body } = parsed.data;
+  return showOutcome(
     await queryApi({
       method: 'POST',
-      path: `${path}/cancel`,
+      path: `/bookings/${bookingId}/cancel`,
+      body,
       responseSchema: clientBookingSchema,
     }),
+    `/bookings/${bookingId}`,
   );
 }
 
 export async function cancelPracticeBooking(
-  _previous: ActionState<'cancelled'>,
+  _previous: ActionState<never>,
   formData: FormData,
-): Promise<ActionState<'cancelled'>> {
+): Promise<ActionState<never>> {
   const bookingId = z.uuid().safeParse(readTextFields(formData).bookingId);
   if (!bookingId.success) {
     return actionError('internal_error');
   }
-  return finishCancellation(
+  return showOutcome(
     await queryApi({
       method: 'POST',
       path: `/practitioner/bookings/${bookingId.data}/cancel`,
       responseSchema: practitionerBookingSchema,
     }),
+    `/practice/bookings/${bookingId.data}`,
   );
 }
 
-function finishCancellation(result: ApiResult<unknown>): ActionState<'cancelled'> {
-  // Whatever the answer, the page should show the booking as it now stands.
-  refresh();
-  return result.ok
-    ? { status: 'success', message: 'cancelled' }
-    : actionError(errorKeyForApiFailure(result));
+/** The booking's page says what happened. The dialog, and its button, may be gone by then. */
+async function showOutcome(
+  result: ApiResult<unknown>,
+  pathname: string,
+): Promise<ActionState<never>> {
+  const hasChanged =
+    !result.ok && (result.code === 'booking_changed' || result.code === 'invalid_booking_state');
+  if (!result.ok && !hasChanged) {
+    return actionError(errorKeyForApiFailure(result));
+  }
+  forgetVisitedPages();
+  return redirect({
+    href: { pathname, query: { notice: hasChanged ? 'changed' : 'cancelled' } },
+    locale: await getLocale(),
+  });
 }

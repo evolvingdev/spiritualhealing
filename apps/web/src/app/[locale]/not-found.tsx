@@ -1,7 +1,7 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Link } from '@/i18n/navigation';
+import { getPathname } from '@/i18n/navigation';
 
 export default async function NotFoundPage() {
   const t = await getTranslations('NotFound');
@@ -11,7 +11,8 @@ export default async function NotFoundPage() {
         <h1 className="text-2xl font-bold">{t('title')}</h1>
         <p className="text-muted-foreground">{t('description')}</p>
         <Button asChild>
-          <Link href="/">{t('home')}</Link>
+          {/* A full page load: this page also stands in for a payment page that does not exist. */}
+          <a href={getPathname({ href: '/', locale: await getLocale() })}>{t('home')}</a>
         </Button>
       </Card>
     </main>

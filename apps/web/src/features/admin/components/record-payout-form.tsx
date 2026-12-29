@@ -26,23 +26,26 @@ export function RecordPayoutForm({ practitionerId, due, idempotencyKey }: Record
   );
   const errors = state.status === 'error' ? state.fieldErrors : {};
   return (
-    <ActionForm action={action} isPending={isPending} className="space-y-4" autoComplete="off">
+    <div className="space-y-4">
+      {/* Outside the form: it holds a form of its own, to sign in again. */}
       <FormOutcome state={state} returnTo="/admin/payouts" />
-      <input type="hidden" name="practitionerId" value={practitionerId} />
-      <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t('amount')} error={errors.amountMinor}>
-          <Input name="amount" inputMode="decimal" required defaultValue={due} />
-        </FormField>
-        <FormField
-          label={t('bankReference')}
-          hint={t('bankReferenceHint')}
-          error={errors.bankReference}
-        >
-          <Input name="bankReference" required maxLength={40} />
-        </FormField>
-      </div>
-      <SubmitButton variant="secondary">{t('record')}</SubmitButton>
-    </ActionForm>
+      <ActionForm action={action} isPending={isPending} className="space-y-4" autoComplete="off">
+        <input type="hidden" name="practitionerId" value={practitionerId} />
+        <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label={t('amount')} error={errors.amountMinor}>
+            <Input name="amount" inputMode="decimal" required defaultValue={due} />
+          </FormField>
+          <FormField
+            label={t('bankReference')}
+            hint={t('bankReferenceHint')}
+            error={errors.bankReference}
+          >
+            <Input name="bankReference" required maxLength={40} />
+          </FormField>
+        </div>
+        <SubmitButton variant="secondary">{t('record')}</SubmitButton>
+      </ActionForm>
+    </div>
   );
 }

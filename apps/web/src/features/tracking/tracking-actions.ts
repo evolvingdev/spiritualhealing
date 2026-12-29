@@ -19,6 +19,7 @@ import { commandApi, queryApi, type ApiFailure, type ApiResult } from '@/lib/api
 import { actionError, errorKeyForApiFailure, type ActionState } from '@/lib/forms/action-state';
 import { parseFields, readTextFields, readTextList } from '@/lib/forms/form-data';
 import { splitList } from '@/lib/forms/split-list';
+import { forgetVisitedPages } from '@/lib/forget-visited-pages';
 import { optionalNumber, optionalText, requiredNumber } from './form-values';
 
 /**
@@ -34,18 +35,24 @@ function failure(result: ApiFailure): ActionState<never> {
     : actionError(errorKeyForApiFailure(result));
 }
 
-async function finish(result: ApiResult<unknown>, pathname: string, notice: string) {
-  return result.ok
-    ? redirect({ href: { pathname, query: { notice } }, locale: await getLocale() })
-    : failure(result);
+async function finish(
+  result: ApiResult<unknown>,
+  pathname: string,
+  query: Readonly<Record<string, string>> & { readonly notice: string },
+) {
+  if (!result.ok) {
+    return failure(result);
+  }
+  forgetVisitedPages();
+  return redirect({ href: { pathname, query: { ...query } }, locale: await getLocale() });
 }
 
 /* Mood */
 
 export async function saveMood(
-  _previous: ActionState<'moodSaved'>,
+  _previous: ActionState<never>,
   formData: FormData,
-): Promise<ActionState<'moodSaved'>> {
+): Promise<ActionState<never>> {
   const fields = readTextFields(formData);
   const parsed = parseFields(
     moodCheckinSchema.extend({ date: calendarDateSchema }),
@@ -70,11 +77,7 @@ export async function saveMood(
     body: checkin,
     responseSchema: moodEntrySchema,
   });
-  if (!result.ok) {
-    return failure(result);
-  }
-  refresh();
-  return { status: 'success', message: 'moodSaved' };
+  return finish(result, '/tracking/mood', { date, notice: 'moodSaved' });
 }
 
 export async function deleteMood(
@@ -86,7 +89,7 @@ export async function deleteMood(
     ? finish(
         await commandApi({ method: 'DELETE', path: `/tracking/mood/${date.data}` }),
         '/tracking/mood',
-        'deleted',
+        { notice: 'deleted' },
       )
     : actionError('internal_error');
 }
@@ -116,12 +119,12 @@ export async function savePractice(
     ? finish(
         await queryApi({ method: 'POST', path: '/tracking/practices', ...request }),
         '/tracking/practices',
-        'practiceSaved',
+        { notice: 'practiceSaved' },
       )
     : finish(
         await queryApi({ method: 'PUT', path: `/tracking/practices/${practiceId}`, ...request }),
         `/tracking/practices/${practiceId}`,
-        'practiceSaved',
+        { notice: 'practiceSaved' },
       );
 }
 
@@ -134,7 +137,7 @@ export async function deletePractice(
     ? finish(
         await commandApi({ method: 'DELETE', path: `/tracking/practices/${id.data}` }),
         '/tracking/practices',
-        'deleted',
+        { notice: 'deleted' },
       )
     : actionError('internal_error');
 }
@@ -196,7 +199,7 @@ export async function deletePracticeLog(
       path: `/tracking/practices/${practiceId}/logs/${logId}`,
     }),
     `/tracking/practices/${practiceId}`,
-    'deleted',
+    { notice: 'deleted' },
   );
 }
 
@@ -235,7 +238,7 @@ export async function saveJournalEntry(
     ? queryApi({ method: 'POST', path: '/tracking/journal', ...request })
     : queryApi({ method: 'PUT', path: `/tracking/journal/${entryId}`, ...request }));
   return result.ok
-    ? finish(result, `/tracking/journal/${result.data.id}`, 'entrySaved')
+    ? finish(result, `/tracking/journal/${result.data.id}`, { notice: 'entrySaved' })
     : failure(result);
 }
 
@@ -248,7 +251,7 @@ export async function deleteJournalEntry(
     ? finish(
         await commandApi({ method: 'DELETE', path: `/tracking/journal/${id.data}` }),
         '/tracking/journal',
-        'deleted',
+        { notice: 'deleted' },
       )
     : actionError('internal_error');
 }

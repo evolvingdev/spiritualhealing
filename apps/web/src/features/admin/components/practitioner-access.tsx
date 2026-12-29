@@ -4,9 +4,9 @@ import type { ManagedUserResponse, RoleDto } from '@spiritualhealing/shared';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { FormField } from '@/components/forms/form-field';
-import { FormError } from '@/components/forms/form-message';
+import { FormError, FormSuccess } from '@/components/forms/form-message';
 import { SubmitButton } from '@/components/forms/submit-button';
-import { Alert } from '@/components/ui/alert';
+import { AnnouncedAlert } from '@/components/ui/announced-alert';
 import { Input } from '@/components/ui/input';
 import { TextLink } from '@/components/ui/text-link';
 import { IDLE } from '@/lib/forms/action-state';
@@ -22,19 +22,13 @@ import {
 export function PractitionerAccess() {
   const t = useTranslations();
   const [lookup, lookUp] = useActionState<AdminUserState, FormData>(lookUpUser, IDLE);
-  const [change, applyChange] = useActionState<AdminUserState, FormData>(
-    changePractitionerRole,
-    IDLE,
-  );
-  // A role change returns the account's updated roles; it applies only to the account looked up.
-  const isChangeForLookedUpUser =
-    change.user !== undefined && change.user.userId === lookup.user?.userId;
-  const user = isChangeForLookedUpUser ? change.user : lookup.user;
   return (
     <div className="space-y-6">
       <form action={lookUp} className="space-y-4" noValidate>
         {lookup.status === 'error' && lookup.error === 'not_found' ? (
-          <Alert tone="info">{t('Admin.notFound')}</Alert>
+          <AnnouncedAlert tone="info" occasion={lookup}>
+            {t('Admin.notFound')}
+          </AnnouncedAlert>
         ) : (
           <FormError state={lookup} />
         )}
@@ -52,31 +46,37 @@ export function PractitionerAccess() {
         </FormField>
         <SubmitButton>{t('Admin.lookupSubmit')}</SubmitButton>
       </form>
-
-      {user === undefined ? null : (
-        <section
-          aria-labelledby="admin-result"
-          className="space-y-5 rounded-control border border-border p-4"
-        >
-          <h2 id="admin-result" className="text-lg font-semibold">
-            {t('Admin.result')}
-          </h2>
-          {isChangeForLookedUpUser && change.status === 'success' && change.message !== 'found' ? (
-            <Alert tone="success">
-              {t(change.message === 'granted' ? 'Admin.granted' : 'Admin.revoked')}
-            </Alert>
-          ) : null}
-          {change.status === 'error' && (change.user === undefined || isChangeForLookedUpUser) ? (
-            <FormError state={change} />
-          ) : null}
-          <Role user={user} applyChange={applyChange} />
-          {user.isSuspended === null ? null : (
-            <Visibility key={user.userId} userId={user.userId} isSuspended={user.isSuspended} />
-          )}
-          <Bookings user={user} />
-        </section>
-      )}
+      {lookup.user === undefined ? null : <Member key={lookup.answerId} found={lookup.user} />}
     </div>
+  );
+}
+
+function Member({ found }: { readonly found: ManagedUserResponse }) {
+  const t = useTranslations('Admin');
+  const [change, applyChange] = useActionState<AdminUserState, FormData>(
+    changePractitionerRole,
+    IDLE,
+  );
+  // A role change answers with the roles as they now are.
+  const user = change.user ?? found;
+  return (
+    <section
+      aria-labelledby="admin-result"
+      className="space-y-5 rounded-control border border-border p-4"
+    >
+      <h2 id="admin-result" className="text-lg font-semibold">
+        {t('result')}
+      </h2>
+      <FormError state={change} />
+      {change.status === 'success' && change.message !== 'found' ? (
+        <FormSuccess state={change}>{t(change.message)}</FormSuccess>
+      ) : null}
+      <Role user={user} applyChange={applyChange} />
+      {user.isSuspended === null ? null : (
+        <Visibility userId={user.userId} isSuspended={user.isSuspended} />
+      )}
+      <Bookings user={user} />
+    </section>
   );
 }
 
@@ -122,7 +122,9 @@ function Visibility({ userId, isSuspended: wasSuspended }: VisibilityProps) {
   return (
     <div className="space-y-3 border-t border-border pt-5">
       <FormError state={state} />
-      {state.status === 'success' ? <Alert tone="success">{t(state.message)}</Alert> : null}
+      {state.status === 'success' ? (
+        <FormSuccess state={state}>{t(state.message)}</FormSuccess>
+      ) : null}
       <p>{t(isSuspended ? 'isSuspended' : 'isNotSuspended')}</p>
       <form action={action}>
         <input type="hidden" name="userId" value={userId} />
