@@ -1,9 +1,11 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/ui/alert';
 import { TextLink } from '@/components/ui/text-link';
 import { listSlots } from '@/features/directory/directory-queries';
 import { ClientMessages } from '@/i18n/client-messages';
+import { DEFAULT_TIME_ZONE } from '@/lib/time/session-time';
 import { LAST_PAGE, windowOfPage } from '../free-days';
+import { labelSlots } from '../slot-labels';
 import { SlotPicker } from './slot-picker';
 
 export interface SlotChooserProps {
@@ -30,18 +32,26 @@ export async function SlotChooser({
   if (!result.ok) {
     return <Alert tone="error">{t('unavailable')}</Alert>;
   }
-  const { slots } = result.data;
+  const starts = result.data.slots.map(({ startsAt }) => Date.parse(startsAt));
+  // Most visitors are in India. Anyone else sees their own times as soon as the page has loaded.
+  const serverLabels = labelSlots(starts, {
+    locale: await getLocale(),
+    timeZone: timeZone ?? DEFAULT_TIME_ZONE,
+    window,
+    page,
+  });
   return (
     <div className="space-y-6">
-      {slots.length === 0 ? (
+      {starts.length === 0 ? (
         <p className="text-muted-foreground">{t('noneOnPage')}</p>
       ) : (
         <ClientMessages namespaces={['Slots']}>
           <SlotPicker
-            starts={slots.map(({ startsAt }) => Date.parse(startsAt))}
+            starts={starts}
             window={{ startsAt: window.startsAt.getTime(), endsAt: window.endsAt.getTime() }}
             page={page}
             timeZone={timeZone}
+            serverLabels={serverLabels}
             pathname={pathname}
           />
         </ClientMessages>
