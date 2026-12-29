@@ -1,0 +1,30 @@
+import type { MeResponse } from '@spiritualhealing/shared';
+import type { Messages } from 'next-intl';
+
+type Role = MeResponse['roles'][number];
+
+export interface NavigationItem {
+  readonly href: string;
+  readonly label: Exclude<keyof Messages['Navigation'], 'main'>;
+}
+
+interface NavigationRule extends NavigationItem {
+  /** Any one of these roles shows the item. Null shows it to everyone who is signed in. */
+  readonly roles: readonly Role[] | null;
+}
+
+const RULES: readonly NavigationRule[] = [
+  { href: '/admin/practitioners', label: 'admin', roles: ['admin'] },
+  { href: '/account', label: 'account', roles: null },
+];
+
+/** The sections a person can use. Hiding a link is a courtesy; the API decides what is allowed. */
+export function navigationFor(roles: readonly Role[]): NavigationItem[] {
+  return RULES.filter((rule) => rule.roles?.some((role) => roles.includes(role)) ?? true).map(
+    ({ href, label }) => ({ href, label }),
+  );
+}
+
+export function isCurrentSection(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}

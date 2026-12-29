@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { totpCode } from './local-stack';
+import { createConfirmedUser, totpCode, uniqueEmail, uniquePassword } from './local-stack';
 
 /** Fails the test on any WCAG 2.2 A/AA violation axe can detect on the current page. */
 export async function expectNoAccessibilityViolations(page: Page): Promise<void> {
@@ -44,4 +44,23 @@ export async function enrollAuthenticator(page: Page): Promise<string> {
 export async function signOut(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(page.getByText('You have signed out.')).toBeVisible();
+}
+
+/** A new member, signed in and past onboarding. */
+export async function signInAsNewMember(page: Page, label: string): Promise<{ userId: string }> {
+  const email = uniqueEmail(label);
+  const password = uniquePassword();
+  const userId = await createConfirmedUser(email, password);
+  await signInWithPassword(page, email, password);
+  await completeOnboarding(page);
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  return { userId };
+}
+
+/** WCAG 1.4.10: a page must fit a narrow phone without scrolling sideways. */
+export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
 }

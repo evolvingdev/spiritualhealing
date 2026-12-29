@@ -2,8 +2,10 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/ui/page-header';
 import { requireAccount } from '@/features/account/require-account';
 import { PractitionerAccess } from '@/features/admin/components/practitioner-access';
+import { ClientMessages } from '@/i18n/client-messages';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Admin');
@@ -19,12 +21,11 @@ export default async function PractitionerAccessPage() {
   const t = await getTranslations('Admin');
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">{t('title')}</h1>
-        <p className="mt-2 text-muted-foreground">{t('description')}</p>
-      </div>
+      <PageHeader title={t('title')} description={t('description')} />
       <Card>
-        <PractitionerAccess />
+        <ClientMessages namespaces={['Account', 'Admin']}>
+          <PractitionerAccess />
+        </ClientMessages>
       </Card>
     </div>
   );

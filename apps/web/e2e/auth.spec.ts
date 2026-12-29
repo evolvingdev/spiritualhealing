@@ -1,4 +1,3 @@
-import { expect, test } from '@playwright/test';
 import {
   completeOnboarding,
   expectNoAccessibilityViolations,
@@ -13,6 +12,7 @@ import {
   uniquePassword,
   waitForEmail,
 } from './support/local-stack';
+import { expect, test } from './support/test';
 
 test.describe('signing up and in', () => {
   test('sign up, confirm the email, accept the terms and reach the account', async ({ page }) => {
@@ -27,6 +27,7 @@ test.describe('signing up and in', () => {
 
     const confirmation = await waitForEmail(email, sentAfter);
     await page.goto(readLinkPath(confirmation.html));
+    await expect(page.getByRole('heading', { name: 'Before you begin' })).toBeVisible();
     await expectNoAccessibilityViolations(page);
     await completeOnboarding(page);
 

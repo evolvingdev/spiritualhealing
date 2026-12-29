@@ -1,4 +1,8 @@
-import { errorEnvelopeSchema, type ErrorCode } from '@spiritualhealing/shared';
+import {
+  errorEnvelopeSchema,
+  IDEMPOTENCY_KEY_HEADER,
+  type ErrorCode,
+} from '@spiritualhealing/shared';
 import { headers } from 'next/headers';
 import type { z } from 'zod';
 import { getServerEnv } from '@/config/server-env';
@@ -20,34 +24,39 @@ export interface ApiFailure {
 
 export type ApiResult<T> = { readonly ok: true; readonly data: T } | ApiFailure;
 
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 interface ApiRequest {
   readonly method: Method;
   readonly path: string;
   readonly body?: unknown;
+  /** Sent with requests that create something, so that a repeat never creates it twice. */
+  readonly idempotencyKey?: string;
 }
 
-/** A request whose response body is validated (CLAUDE.md: validate API data at the boundary). */
-export async function queryApi<T>(
-  request: ApiRequest & { readonly responseSchema: z.ZodType<T> },
+type WithResponse<T> = ApiRequest & { readonly responseSchema: z.ZodType<T> };
+
+/**
+ * A request as the signed-in user, whose response body is validated (CLAUDE.md: validate API data
+ * at the boundary).
+ */
+export async function queryApi<T>(request: WithResponse<T>): Promise<ApiResult<T>> {
+  return readResult(await sendAsUser(request), request.responseSchema);
+}
+
+/** A read of something anyone may see. It never carries the visitor's session. */
+export async function queryPublicApi<T>(
+  request: { readonly path: string } & { readonly responseSchema: z.ZodType<T> },
 ): Promise<ApiResult<T>> {
-  const response = await send(request);
-  if (!(response instanceof Response)) {
-    return response;
-  }
-  if (!response.ok) {
-    return toFailure(response.status, await readJson(response));
-  }
-  const parsed = request.responseSchema.safeParse(await readJson(response));
-  return parsed.success
-    ? { ok: true, data: parsed.data }
-    : { ok: false, status: response.status, code: 'internal_error', fieldErrors: {} };
+  return readResult(
+    await send({ method: 'GET', path: request.path }, { accessToken: null }),
+    request.responseSchema,
+  );
 }
 
 /** A request answered with no content (204 / 202). */
 export async function commandApi(request: ApiRequest): Promise<ApiResult<null>> {
-  const response = await send(request);
+  const response = await sendAsUser(request);
   if (!(response instanceof Response)) {
     return response;
   }
@@ -56,26 +65,34 @@ export async function commandApi(request: ApiRequest): Promise<ApiResult<null>> 
     : toFailure(response.status, await readJson(response));
 }
 
-/**
- * Calls our API from the Next.js server with the signed-in user's access token. The browser never
- * calls the API itself. The client IP is forwarded for the API's rate limits, and a fresh
- * correlation ID ties both servers' logs together.
- */
-async function send(request: ApiRequest): Promise<Response | ApiFailure> {
+async function sendAsUser(request: ApiRequest): Promise<Response | ApiFailure> {
   const accessToken = await getAccessToken(await createSupabaseServerClient());
-  if (accessToken === null) {
-    return { ok: false, status: 401, code: 'authentication_required', fieldErrors: {} };
-  }
+  return accessToken === null
+    ? { ok: false, status: 401, code: 'authentication_required', fieldErrors: {} }
+    : send(request, { accessToken });
+}
+
+/**
+ * Calls our API from the Next.js server; the browser never calls it itself. The client IP is
+ * forwarded for the API's rate limits, and a fresh correlation ID ties both servers' logs together.
+ */
+async function send(
+  request: ApiRequest,
+  { accessToken }: { readonly accessToken: string | null },
+): Promise<Response | ApiFailure> {
   const requestHeaders = await headers();
   try {
     return await fetch(`${getServerEnv().apiInternalUrl}${API_PATH_PREFIX}${request.path}`, {
       method: request.method,
       headers: {
-        Authorization: `Bearer ${accessToken}`,
         Accept: 'application/json',
         'X-Request-Id': crypto.randomUUID(),
         'X-Forwarded-For': readClientIp(requestHeaders),
+        ...(accessToken === null ? {} : { Authorization: `Bearer ${accessToken}` }),
         ...(request.body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(request.idempotencyKey === undefined
+          ? {}
+          : { [IDEMPOTENCY_KEY_HEADER]: request.idempotencyKey }),
       },
       body: request.body === undefined ? null : JSON.stringify(request.body),
       cache: 'no-store',
@@ -85,6 +102,22 @@ async function send(request: ApiRequest): Promise<Response | ApiFailure> {
   } catch {
     return { ok: false, status: 0, code: 'network_error', fieldErrors: {} };
   }
+}
+
+async function readResult<T>(
+  response: Response | ApiFailure,
+  responseSchema: z.ZodType<T>,
+): Promise<ApiResult<T>> {
+  if (!(response instanceof Response)) {
+    return response;
+  }
+  if (!response.ok) {
+    return toFailure(response.status, await readJson(response));
+  }
+  const parsed = responseSchema.safeParse(await readJson(response));
+  return parsed.success
+    ? { ok: true, data: parsed.data }
+    : { ok: false, status: response.status, code: 'internal_error', fieldErrors: {} };
 }
 
 export function toFailure(status: number, body: unknown): ApiFailure {

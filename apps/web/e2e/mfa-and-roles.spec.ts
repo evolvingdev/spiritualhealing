@@ -1,4 +1,3 @@
-import { expect, test } from '@playwright/test';
 import {
   completeOnboarding,
   enrollAuthenticator,
@@ -13,6 +12,7 @@ import {
   uniqueEmail,
   uniquePassword,
 } from './support/local-stack';
+import { expect, test } from './support/test';
 
 const TOTP_STEP_MS = 30_000;
 
@@ -86,7 +86,7 @@ test.describe('admin', () => {
     await enrollAuthenticator(page);
     await completeOnboarding(page);
 
-    await page.getByRole('link', { name: /Practitioner access/ }).click();
+    await page.getByRole('link', { name: 'Admin' }).click();
     await expectNoAccessibilityViolations(page);
     await page.getByLabel('Email address').fill(memberEmail);
     await page.getByRole('button', { name: 'Look up' }).click();

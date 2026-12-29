@@ -17,7 +17,8 @@
     "backToSignIn": "Back to sign in",
     "continue": "Continue",
     "signOut": "Sign out",
-    "notMedicalAdvice": "Spiriteal supports spiritual wellbeing. It is not medical advice and does not replace a doctor or therapist."
+    "notMedicalAdvice": "Spiriteal supports spiritual wellbeing. It is not medical advice and does not replace a doctor or therapist.",
+    "loading": "Loading…"
   },
   "Errors": {
     "invalid_credentials": "The email or password is incorrect, or the email address has not been confirmed yet.",
@@ -59,7 +60,10 @@
     "passwordTooLong": "This password is too long. Please use a shorter one.",
     "passwordTooWeak": "This password is too easy to guess. Please choose another.",
     "invalidCode": "Enter the 6-digit code.",
-    "mustAccept": "Please confirm this to continue."
+    "mustAccept": "Please confirm this to continue.",
+    "invalidText": "This contains something that cannot be used here. Please check it.",
+    "tooLong": "This is too long. Please shorten it.",
+    "outOfRange": "This number is outside the allowed range."
   },
   "Fields": {
     "email": "Email address",
@@ -70,9 +74,46 @@
     "passwordHint": "At least 12 characters. No special rules: a long passphrase works best."
   },
   "Home": {
-    "title": "Welcome to Spiriteal",
     "signIn": "Sign in",
-    "createAccount": "Create an account"
+    "createAccount": "Create an account",
+    "metaTitle": "Spiriteal: online spiritual sessions, one to one",
+    "metaDescription": "Book private online sessions with spiritual practitioners, and keep a journal, mood check-ins and daily practices in one calm place.",
+    "heroTitle": "A calm space for your spiritual wellbeing",
+    "heroText": "Meet a practitioner one to one, online. Between sessions, keep your journal, moods and daily practices in one private place.",
+    "adultsOnly": "For adults aged 18 and over.",
+    "howTitle": "How a session works",
+    "stepChoose": "1. Choose a practitioner and a time",
+    "stepChooseText": "See what each session costs and how long it lasts. Times are shown in your own time zone.",
+    "stepPay": "2. Pay securely",
+    "stepPayText": "Pay through Razorpay by UPI, card or netbanking. We hold your time for 15 minutes while you do, and never see your card details.",
+    "stepMeet": "3. Meet online",
+    "stepMeetText": "Your booking has a private link to join. We email you a reminder the day before and an hour before.",
+    "toolsTitle": "Between sessions",
+    "toolsText": "Three quiet tools, just for you. Use them with or without booking a session.",
+    "toolJournal": "Journal",
+    "toolJournalText": "Write freely, or list what you are grateful for today.",
+    "toolMood": "Mood check-ins",
+    "toolMoodText": "Note your mood, energy, stress and sleep, and look back over the month.",
+    "toolPractices": "Daily practices",
+    "toolPracticesText": "Keep up with meditation, prayer, yoga or anything else that matters to you.",
+    "pricesTitle": "Clear prices, fair refunds",
+    "pricesUpfront": "You see the full price before you pay.",
+    "pricesCancel": "Cancel at least 24 hours before the start and get everything back. After that, there is no refund.",
+    "pricesTheyCancel": "If the practitioner cancels, you always get a full refund.",
+    "pricesMove": "You can move a session once, up to 24 hours before it starts.",
+    "privacyTitle": "Private by design",
+    "privacyEncrypted": "Your journal, moods and practices are encrypted. No practitioner or administrator can open them in Spiriteal.",
+    "privacyIntake": "What you write before a session is shown only to the practitioner you booked.",
+    "privacyConsent": "Sensitive information is stored only with your consent, and you can withdraw it.",
+    "privacyControl": "You can download your data or delete your account yourself.",
+    "privacyLink": "Read the Privacy Notice",
+    "faqTitle": "Common questions",
+    "faqMedical": "Is this medical or mental-health treatment?",
+    "faqMedicalAnswer": "No. Spiriteal supports spiritual wellbeing and does not replace a doctor or therapist. If you or someone else is in danger, call your local emergency number.",
+    "faqNeed": "What do I need for a session?",
+    "faqNeedAnswer": "A phone or computer with a camera and microphone, and a steady internet connection. Sessions take place on Google Meet, Zoom or Microsoft Teams.",
+    "faqLanguage": "Which languages can I use?",
+    "faqLanguageAnswer": "The app is available in English and Hindi. Each practitioner’s profile lists the languages they hold sessions in."
   },
   "SignIn": {
     "title": "Sign in",
@@ -148,9 +189,8 @@
     "role_admin": "Administrator",
     "security": "Security settings",
     "securityDescription": "Password, email address, two-step verification and sessions.",
-    "admin": "Practitioner access",
-    "adminDescription": "Grant or remove the practitioner role.",
-    "comingSoon": "Your wellbeing tools will appear here."
+    "profile": "Your details",
+    "profileDescription": "Your name, time zone and email language."
   },
   "Security": {
     "title": "Security",
@@ -205,5 +245,26 @@
     "title": "Something went wrong",
     "description": "Please try again. If the problem continues, contact support and quote this reference: {reference}",
     "retry": "Try again"
+  },
+  "Navigation": {
+    "main": "Main",
+    "admin": "Admin",
+    "account": "Account"
+  },
+  "Profile": {
+    "title": "Your details",
+    "description": "Used for your bookings and for the emails we send you.",
+    "neededFirst": "Please add these first. We need them to make your booking.",
+    "back": "Back to your account",
+    "displayName": "Name",
+    "displayNameHint": "Shown to the practitioners you book with. It does not have to be your legal name.",
+    "timeZone": "Time zone",
+    "timeZoneHint": "Session times are shown in this time zone. For India, choose Kolkata.",
+    "timeZonePlaceholder": "Choose a time zone",
+    "locale": "Language for our emails",
+    "localeHint": "You can change the language of the app at the top of any page.",
+    "save": "Save",
+    "saveAndContinue": "Save and continue",
+    "saved": "Your details have been saved."
   }
 }

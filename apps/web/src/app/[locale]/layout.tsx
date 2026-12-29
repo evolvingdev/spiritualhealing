@@ -2,9 +2,11 @@ import type { Metadata, Viewport } from 'next';
 import { Noto_Sans, Noto_Sans_Devanagari } from 'next/font/google';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { hasLocale, NextIntlClientProvider } from 'next-intl';
+import { hasLocale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { getServerEnv } from '@/config/server-env';
+import { ClientMessages } from '@/i18n/client-messages';
 import { routing } from '@/i18n/routing';
 import { NONCE_HEADER } from '@/lib/security/content-security-policy';
 import '../globals.css';
@@ -31,6 +33,7 @@ export async function generateMetadata({ params }: LocaleLayoutProps): Promise<M
     namespace: 'Metadata',
   });
   return {
+    metadataBase: new URL(getServerEnv().siteUrl),
     title: { default: t('title'), template: `%s · ${t('title')}` },
     description: t('description'),
     // Nothing behind sign-in should be indexed; public pages opt back in individually.
@@ -56,7 +59,7 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
         >
           {t('skipToContent')}
         </a>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <ClientMessages>{children}</ClientMessages>
       </body>
     </html>
   );

@@ -5,9 +5,14 @@ export const DEFAULT_SIGNED_IN_PATH = '/account';
 const ALLOWED_PREFIXES: readonly string[] = [
   '/account',
   '/admin',
-  '/onboarding',
+  '/bookings',
+  '/dashboard',
   '/mfa',
+  '/onboarding',
+  '/practice',
+  '/practitioners',
   '/reset-password',
+  '/tracking',
 ];
 
 const MAX_PATH_LENGTH = 512;

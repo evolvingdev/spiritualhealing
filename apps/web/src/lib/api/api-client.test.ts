@@ -1,9 +1,100 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 
-// The client module reads request headers and cookies; only its pure envelope parsing is tested here.
-vi.mock('next/headers', () => ({ headers: vi.fn(), cookies: vi.fn() }));
+const getAccessToken = vi.fn<() => Promise<string | null>>();
 
-const { toFailure } = await import('./api-client');
+vi.mock('next/headers', () => ({
+  headers: () => Promise.resolve(new Headers({ 'x-forwarded-for': '203.0.113.7' })),
+}));
+vi.mock('@/config/server-env', () => ({
+  getServerEnv: () => ({ apiInternalUrl: 'http://api.test', isProduction: false }),
+}));
+vi.mock('@/lib/supabase/server-client', () => ({
+  createSupabaseServerClient: () => Promise.resolve({}),
+  getAccessToken: () => getAccessToken(),
+}));
+
+const { commandApi, queryApi, queryPublicApi, toFailure } = await import('./api-client');
+
+const responseSchema = z.strictObject({ name: z.string() });
+const fetchMock = vi.fn<typeof fetch>();
+
+function sentRequest(): { url: string; method: string | undefined; headers: Headers } {
+  const [url, init] = fetchMock.mock.calls[0] ?? [];
+  return {
+    url: typeof url === 'string' ? url : '',
+    method: init?.method,
+    headers: new Headers(init?.headers),
+  };
+}
+
+beforeEach(() => {
+  vi.stubGlobal('fetch', fetchMock);
+  fetchMock.mockImplementation(() => Promise.resolve(Response.json({ name: 'Asha' })));
+  getAccessToken.mockResolvedValue('a-token');
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+  getAccessToken.mockReset();
+});
+
+describe('queryApi', () => {
+  it('sends the signed-in user’s token and returns the validated body', async () => {
+    const result = await queryApi({ method: 'GET', path: '/me', responseSchema });
+    expect(result).toEqual({ ok: true, data: { name: 'Asha' } });
+    expect(sentRequest().url).toBe('http://api.test/api/v1/me');
+    expect(sentRequest().headers.get('authorization')).toBe('Bearer a-token');
+    expect(sentRequest().headers.has('idempotency-key')).toBe(false);
+  });
+
+  it('does not call the API without a session', async () => {
+    getAccessToken.mockResolvedValue(null);
+    expect(await queryApi({ method: 'GET', path: '/me', responseSchema })).toMatchObject({
+      ok: false,
+      code: 'authentication_required',
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses a body that breaks the contract', async () => {
+    fetchMock.mockResolvedValue(Response.json({ name: 'Asha', extra: true }));
+    expect(await queryApi({ method: 'GET', path: '/me', responseSchema })).toMatchObject({
+      ok: false,
+      code: 'internal_error',
+    });
+  });
+
+  it('reports an unreachable API', async () => {
+    fetchMock.mockRejectedValue(new TypeError('connect ECONNREFUSED'));
+    expect(await queryApi({ method: 'GET', path: '/me', responseSchema })).toMatchObject({
+      ok: false,
+      code: 'network_error',
+    });
+  });
+});
+
+describe('queryPublicApi', () => {
+  it('works without a session, and never sends one', async () => {
+    const result = await queryPublicApi({ path: '/practitioners', responseSchema });
+    expect(result.ok).toBe(true);
+    expect(getAccessToken).not.toHaveBeenCalled();
+    expect(sentRequest().method).toBe('GET');
+    expect(sentRequest().headers.has('authorization')).toBe(false);
+  });
+});
+
+describe('commandApi', () => {
+  it('sends the idempotency key it is given', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const idempotencyKey = crypto.randomUUID();
+    const result = await commandApi({ method: 'PATCH', path: '/x', body: {}, idempotencyKey });
+    expect(result).toEqual({ ok: true, data: null });
+    expect(sentRequest().method).toBe('PATCH');
+    expect(sentRequest().headers.get('idempotency-key')).toBe(idempotencyKey);
+  });
+});
 
 describe('toFailure', () => {
   it('reads the stable code and field details from the API envelope', () => {

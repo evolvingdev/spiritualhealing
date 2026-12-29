@@ -3,6 +3,7 @@ import type { FieldErrorKey } from './action-state';
 
 /** Custom issue messages used by our schemas, mapped to translatable field errors. */
 const CUSTOM_MESSAGE_KEYS: Readonly<Record<string, FieldErrorKey>> = {
+  required: 'required',
   too_short: 'passwordTooShort',
   too_long: 'passwordTooLong',
   invalid_code: 'invalidCode',
@@ -14,10 +15,21 @@ function fieldErrorKeyFor(issue: z.core.$ZodIssue): FieldErrorKey {
   if (custom !== undefined) {
     return custom;
   }
-  if (issue.code === 'invalid_format' && issue.format === 'email') {
-    return 'invalidEmail';
+  switch (issue.code) {
+    case 'invalid_format':
+      return issue.format === 'email' ? 'invalidEmail' : 'invalidText';
+    case 'too_small':
+      return issue.origin === 'number' ? 'outOfRange' : 'required';
+    case 'too_big':
+      return issue.origin === 'number' ? 'outOfRange' : 'tooLong';
+    case 'not_multiple_of':
+      return 'outOfRange';
+    case 'invalid_type':
+    case 'invalid_value':
+      return 'required';
+    default:
+      return 'invalidText';
   }
-  return 'required';
 }
 
 /** Only text fields of the form; files are never accepted by these actions. */
@@ -37,7 +49,12 @@ export type ParsedForm<T> =
 
 /** Validates form fields with a schema, producing one translatable error per field. */
 export function parseForm<T>(schema: z.ZodType<T>, formData: FormData): ParsedForm<T> {
-  const result = schema.safeParse(readTextFields(formData));
+  return parseFields(schema, readTextFields(formData));
+}
+
+/** The same, for a form whose fields were first shaped into numbers, lists or optional values. */
+export function parseFields<T>(schema: z.ZodType<T>, fields: unknown): ParsedForm<T> {
+  const result = schema.safeParse(fields);
   if (result.success) {
     return { success: true, data: result.data };
   }

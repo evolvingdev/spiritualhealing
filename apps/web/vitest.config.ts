@@ -20,6 +20,7 @@ export default defineConfig({
   test: {
     name: 'web',
     include: ['src/**/*.test.{ts,tsx}'],
-    environment: 'jsdom',
+    // Component tests (*.test.tsx) ask for jsdom themselves; creating it for every file is slow.
+    environment: 'node',
   },
 });

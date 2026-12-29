@@ -6,6 +6,8 @@ describe('toSafeInternalPath', () => {
     '/account',
     '/account/security',
     '/admin/practitioners',
+    '/bookings/6f1c1a52-1f6a-4f43-9d1e-6a1d2a8c1b11',
+    '/practitioners/asha/book/6f1c1a52?start=2027-01-05T10%3A00%3A00Z',
     '/mfa?next=%2Faccount',
     '/onboarding',
   ])('keeps the allowed internal path %s', (path) => {

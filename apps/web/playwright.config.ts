@@ -7,12 +7,14 @@ const SERVER_START_TIMEOUT_MS = 180_000;
 /**
  * End-to-end tests against the real local stack: Supabase (`pnpm supabase:start`, then
  * `pnpm db:setup:local`), the built API and the web app. Emails are read from Mailpit.
- * Serial on purpose: the flows share one Supabase and its per-IP rate limits.
+ * Files run two at a time, tests within a file in order. All of them share one Supabase, which sees
+ * every sign-in as coming from the web server and allows 30 in 5 minutes: sign in once per file
+ * where a test is not about signing in.
  */
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
-  workers: 1,
+  workers: 2,
   timeout: 90_000,
   expect: { timeout: 15_000 },
   retries: 0,

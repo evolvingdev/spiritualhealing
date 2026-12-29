@@ -35,9 +35,13 @@ export function uniquePassword(): string {
   return `calm-${randomBytes(12).toString('base64url')}`;
 }
 
+/** Asked for once: starting the Supabase CLI takes seconds. */
+let cachedSecretKey: string | undefined;
+
 /** A confirmed account, created through the local admin API (skips the email round trip). */
 export async function createConfirmedUser(email: string, password: string): Promise<string> {
-  const secretKey = readLocalStatus('SECRET_KEY');
+  cachedSecretKey ??= readLocalStatus('SECRET_KEY');
+  const secretKey = cachedSecretKey;
   const response = await fetch(`${LOCAL_AUTH_URL}/admin/users`, {
     method: 'POST',
     headers: {
