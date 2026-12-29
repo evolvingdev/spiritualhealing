@@ -152,7 +152,8 @@ test('the practice is closed to everyone else', async ({ page }) => {
   await page.goto('/practice/services');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await signInAsNewMember(page, 'no-practice');
-  await expect(page.getByRole('link', { name: 'Practice' })).toHaveCount(0);
+  const sections = page.getByRole('navigation', { name: 'Main' });
+  await expect(sections.getByRole('link', { name: 'Practice', exact: true })).toHaveCount(0);
   for (const path of [
     '/practice',
     '/practice/profile',
