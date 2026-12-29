@@ -23,6 +23,7 @@ describe('navigationForBar', () => {
     expect(everything.map(({ label }) => label)).toEqual([
       'dashboard',
       'bookings',
+      'tracking',
       'practice',
       'admin',
       'account',

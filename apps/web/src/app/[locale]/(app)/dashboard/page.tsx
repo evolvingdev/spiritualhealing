@@ -9,7 +9,10 @@ import { requireRole } from '@/features/account/require-account';
 import { getViewerTimeZone } from '@/features/account/viewer-time-zone';
 import { listOwnBookings } from '@/features/bookings/booking-queries';
 import { BookingCard } from '@/features/bookings/components/booking-summary';
+import { hasConsent } from '@/features/consents/consent-queries';
+import { TodaySection } from '@/features/tracking/components/today-section';
 import { Link } from '@/i18n/navigation';
+import { todayIn } from '@/lib/time/calendar-date';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Dashboard');
@@ -18,9 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DashboardPage() {
   await requireRole('client', '/dashboard');
-  const [profile, { items }] = await Promise.all([
+  const [profile, { items }, timeZone, isTracking] = await Promise.all([
     getProfile(),
     listOwnBookings({ period: 'upcoming', limit: 1 }),
+    getViewerTimeZone(),
+    hasConsent('self_tracking'),
   ]);
   const name = profile.ok ? profile.data.displayName : null;
   const [next] = items;
@@ -43,13 +48,14 @@ export default async function DashboardPage() {
             booking={next}
             personName={next.practitioner?.displayName ?? null}
             href={`/bookings/${next.id}`}
-            timeZone={await getViewerTimeZone()}
+            timeZone={timeZone}
           />
         )}
       </section>
+      {isTracking ? <TodaySection today={todayIn(timeZone)} /> : null}
       <nav aria-label={t('more')}>
         <ul className="grid gap-4 sm:grid-cols-2">
-          {(['bookings', 'practitioners'] as const).map((section) => (
+          {(['tracking', 'practitioners'] as const).map((section) => (
             <li key={section}>
               <LinkCard
                 href={`/${section}`}

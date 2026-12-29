@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import {
   createConfirmedUser,
+  createSignInPath,
   grantRole,
   totpCode,
   uniqueEmail,
@@ -54,13 +55,24 @@ export async function signOut(page: Page): Promise<void> {
 
 /** A new member, signed in and past onboarding. */
 export async function signInAsNewMember(page: Page, label: string): Promise<{ userId: string }> {
-  const email = uniqueEmail(label);
-  const password = uniquePassword();
-  const userId = await createConfirmedUser(email, password);
-  await signInWithPassword(page, email, password);
+  const userId = await signInAsNewUser(page, label);
   await completeOnboarding(page);
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   return { userId };
+}
+
+async function signInAsNewUser(
+  page: Page,
+  label: string,
+  role?: 'practitioner' | 'admin',
+): Promise<string> {
+  const email = uniqueEmail(label);
+  const userId = await createConfirmedUser(email, uniquePassword());
+  if (role !== undefined) {
+    await grantRole(userId, role);
+  }
+  await page.goto(await createSignInPath(email));
+  return userId;
 }
 
 /** WCAG 1.4.10: a page must fit a narrow phone without scrolling sideways. */
@@ -76,11 +88,7 @@ export async function signInAsNewPractitioner(
   page: Page,
   label: string,
 ): Promise<{ userId: string }> {
-  const email = uniqueEmail(label);
-  const password = uniquePassword();
-  const userId = await createConfirmedUser(email, password);
-  await grantRole(userId, 'practitioner');
-  await signInWithPassword(page, email, password);
+  const userId = await signInAsNewUser(page, label, 'practitioner');
   await enrollAuthenticator(page);
   await completeOnboarding(page);
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();

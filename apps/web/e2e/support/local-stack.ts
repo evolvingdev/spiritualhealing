@@ -38,24 +38,41 @@ export function uniquePassword(): string {
 /** Asked for once: starting the Supabase CLI takes seconds. */
 let cachedSecretKey: string | undefined;
 
-/** A confirmed account, created through the local admin API (skips the email round trip). */
-export async function createConfirmedUser(email: string, password: string): Promise<string> {
+async function callAdminApi(path: string, body: unknown): Promise<unknown> {
   cachedSecretKey ??= readLocalStatus('SECRET_KEY');
-  const secretKey = cachedSecretKey;
-  const response = await fetch(`${LOCAL_AUTH_URL}/admin/users`, {
+  const response = await fetch(`${LOCAL_AUTH_URL}/admin/${path}`, {
     method: 'POST',
     headers: {
-      apikey: secretKey,
-      Authorization: `Bearer ${secretKey}`,
+      apikey: cachedSecretKey,
+      Authorization: `Bearer ${cachedSecretKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ email, password, email_confirm: true }),
+    body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new Error(`Could not create the test user: ${response.status}`);
+    throw new Error(`The local admin API refused ${path}: ${response.status}`);
   }
-  const body = (await response.json()) as { id: string };
-  return body.id;
+  return response.json();
+}
+
+/**
+ * The path of a one-time sign-in link, as an email would carry it. Tests that are not about
+ * signing in use it: Supabase counts it apart from password sign-ins, of which the whole suite,
+ * coming from one server, may make only 30 in 5 minutes.
+ */
+export async function createSignInPath(email: string): Promise<string> {
+  const link = (await callAdminApi('generate_link', { type: 'magiclink', email })) as {
+    hashed_token: string;
+  };
+  return `/auth/confirm?${new URLSearchParams({ token_hash: link.hashed_token, type: 'email' }).toString()}`;
+}
+
+/** A confirmed account, created through the local admin API (skips the email round trip). */
+export async function createConfirmedUser(email: string, password: string): Promise<string> {
+  const user = (await callAdminApi('users', { email, password, email_confirm: true })) as {
+    id: string;
+  };
+  return user.id;
 }
 
 /** What an admin does through the runbook or the admin screen, arranged directly. */
