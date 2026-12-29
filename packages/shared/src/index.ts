@@ -7,11 +7,13 @@ export {
   policyVersionSchema,
   type PolicyKindDto,
 } from './policies/policy.schema.js';
-export { localeSchema, SUPPORTED_LOCALES, type LocaleDto } from './i18n/locale.schema.js';
+export { localeSchema, type LocaleDto } from './i18n/locale.schema.js';
+export { SUPPORTED_LOCALES } from './i18n/supported-locales.js';
 export {
   DISPLAY_NAME_MAX_LENGTH,
   displayNameSchema,
   profileResponseSchema,
+  RENAMED_TIME_ZONES,
   timeZoneSchema,
   updateProfileRequestSchema,
   type ProfileResponse,

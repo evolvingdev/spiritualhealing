@@ -15,7 +15,7 @@ const DISPLAY_NAME_PATTERN = /^(?=.*\p{L})(?:[\p{L}\p{M}\p{N} .,'’()-]|\u200C|
 const TIME_ZONE_NAME_PATTERN = /^(UTC|[A-Za-z_]+(\/[A-Za-z0-9_+-]+){1,2})$/;
 
 /** Many browsers still report India's zone under its old name. */
-const RENAMED_TIME_ZONES: ReadonlyMap<string, string> = new Map([
+export const RENAMED_TIME_ZONES: ReadonlyMap<string, string> = new Map([
   ['Asia/Calcutta', 'Asia/Kolkata'],
 ]);
 
