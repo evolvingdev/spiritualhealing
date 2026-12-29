@@ -6,10 +6,12 @@ import type { BookingListRequest } from '../booking-queries';
 export interface PeriodTabsProps {
   readonly pathname: string;
   readonly current: BookingListRequest['period'];
+  /** What else the address holds, such as a filter. */
+  readonly query?: Readonly<Record<string, string>>;
 }
 
 /** Coming up, or already past. Links, so each list has its own address. */
-export function PeriodTabs({ pathname, current }: PeriodTabsProps) {
+export function PeriodTabs({ pathname, current, query = {} }: PeriodTabsProps) {
   const t = useTranslations('Booking');
   return (
     <nav aria-label={t('periods')}>
@@ -17,7 +19,7 @@ export function PeriodTabs({ pathname, current }: PeriodTabsProps) {
         {(['upcoming', 'past'] as const).map((period) => (
           <li key={period}>
             <Link
-              href={{ pathname, query: period === 'past' ? { period } : {} }}
+              href={{ pathname, query: { ...query, ...(period === 'past' ? { period } : {}) } }}
               aria-current={period === current ? 'page' : undefined}
               className={cn(
                 'flex min-h-touch items-center rounded-control px-4 font-medium',

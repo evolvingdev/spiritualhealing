@@ -6,7 +6,8 @@ import { readTextFields } from '@/lib/forms/form-data';
 import { toSafeInternalPath } from '@/lib/security/safe-redirect';
 import { createSupabaseServerClient } from '@/lib/supabase/server-client';
 
-export type SignInReason = 'signed_out' | 'reauth' | 'session_ended' | 'password_changed';
+export type SignInReason =
+  'signed_out' | 'reauth' | 'session_ended' | 'password_changed' | 'account_deleted';
 
 async function endSession(scope: 'local' | 'global'): Promise<void> {
   const supabase = await createSupabaseServerClient();

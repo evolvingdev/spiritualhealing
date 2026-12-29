@@ -18,6 +18,7 @@ export default async function AccountPage() {
   const links = [
     { href: '/account/profile', title: t('profile'), description: t('profileDescription') },
     { href: '/account/security', title: t('security'), description: t('securityDescription') },
+    { href: '/account/privacy', title: t('privacy'), description: t('privacyDescription') },
   ] as const;
   return (
     <div className="space-y-6">

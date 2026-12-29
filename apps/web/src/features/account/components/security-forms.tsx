@@ -3,24 +3,15 @@
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { FormField } from '@/components/forms/form-field';
-import { FormError } from '@/components/forms/form-message';
 import { PasswordInput } from '@/components/forms/password-input';
 import { SubmitButton } from '@/components/forms/submit-button';
 import { Alert } from '@/components/ui/alert';
 import { Input } from '@/components/ui/input';
 import { IDLE, type ActionState } from '@/lib/forms/action-state';
 import { changePassword, removeMfaFactor, requestEmailChange } from '../actions';
-import { ReauthenticationPrompt } from './reauthentication-prompt';
+import { FormOutcome } from './form-outcome';
 
 const SECURITY_PATH = '/account/security';
-
-/** Either the error/reauth prompt for a failed change, or nothing. */
-function Outcome({ state }: { readonly state: ActionState }) {
-  if (state.status === 'error' && state.error === 'reauthentication_required') {
-    return <ReauthenticationPrompt returnTo={SECURITY_PATH} />;
-  }
-  return <FormError state={state} />;
-}
 
 export function ChangePasswordForm() {
   const t = useTranslations();
@@ -30,7 +21,7 @@ export function ChangePasswordForm() {
   );
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Outcome state={state} />
+      <FormOutcome state={state} returnTo={SECURITY_PATH} />
       {state.status === 'success' ? (
         <Alert tone="success">{t('Security.passwordChanged')}</Alert>
       ) : null}
@@ -54,7 +45,7 @@ export function ChangeEmailForm() {
   );
   return (
     <form action={action} className="space-y-4" noValidate>
-      <Outcome state={state} />
+      <FormOutcome state={state} returnTo={SECURITY_PATH} />
       {state.status === 'success' ? (
         <Alert tone="success">{t('Security.emailRequested')}</Alert>
       ) : null}
@@ -98,7 +89,7 @@ export function RemoveFactorButton({
       }}
       className="space-y-2"
     >
-      <Outcome state={state} />
+      <FormOutcome state={state} returnTo={SECURITY_PATH} />
       <input type="hidden" name="factorId" value={factorId} />
       <SubmitButton variant="danger" aria-label={`${t('mfaRemove')}: ${label}`}>
         {t('mfaRemove')}

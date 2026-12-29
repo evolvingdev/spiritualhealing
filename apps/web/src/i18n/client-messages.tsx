@@ -12,6 +12,7 @@ const SHARED_NAMESPACES: readonly Namespace[] = [
   'FieldErrors',
   'Fields',
   'Navigation',
+  'Reauthentication',
 ];
 
 export interface ClientMessagesProps {

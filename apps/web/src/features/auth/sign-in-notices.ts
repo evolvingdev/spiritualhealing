@@ -9,6 +9,7 @@ const REASON_MESSAGES: Readonly<Record<string, SignInMessageKey>> = {
   session_ended: 'reasonSessionEnded',
   reauth: 'reasonReauth',
   password_changed: 'reasonPasswordChanged',
+  account_deleted: 'reasonAccountDeleted',
 };
 
 /** Errors a route handler may report through the URL (never free text from the URL). */

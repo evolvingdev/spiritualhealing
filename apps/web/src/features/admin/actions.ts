@@ -1,6 +1,10 @@
 'use server';
 
-import { managedUserResponseSchema, type ManagedUserResponse } from '@spiritualhealing/shared';
+import {
+  managedUserResponseSchema,
+  practitionerModerationResponseSchema,
+  type ManagedUserResponse,
+} from '@spiritualhealing/shared';
 import { z } from 'zod';
 import { queryApi, type ApiResult } from '@/lib/api/api-client';
 import { actionError, errorKeyForApiFailure, type ActionState } from '@/lib/forms/action-state';
@@ -9,6 +13,7 @@ import { parseForm, readTextFields } from '@/lib/forms/form-data';
 
 const lookupSchema = z.object({ email: emailField });
 const roleChangeSchema = z.object({ userId: z.uuid(), change: z.enum(['grant', 'revoke']) });
+const moderationSchema = z.object({ userId: z.uuid(), change: z.enum(['suspend', 'reinstate']) });
 
 export type AdminUserState = ActionState<'found' | 'granted' | 'revoked'> & {
   readonly user?: ManagedUserResponse;
@@ -65,4 +70,33 @@ export async function changePractitionerRole(
     responseSchema: managedUserResponseSchema,
   });
   return withUser(change === 'grant' ? 'granted' : 'revoked', result, email, previousUser);
+}
+
+export type VisibilityState = ActionState<'suspended' | 'reinstated'> & {
+  /** Whose practice it was, since another member may be looked up afterwards. */
+  readonly practice?: { readonly userId: string; readonly isSuspended: boolean };
+};
+
+/** Hides a practice from clients, or shows it again. Bookings already made are not touched. */
+export async function changeVisibility(
+  _previous: VisibilityState,
+  formData: FormData,
+): Promise<VisibilityState> {
+  const parsed = parseForm(moderationSchema, formData);
+  if (!parsed.success) {
+    return actionError('internal_error');
+  }
+  const { userId, change } = parsed.data;
+  const result = await queryApi({
+    method: 'POST',
+    path: `/admin/practitioners/${userId}/${change}`,
+    responseSchema: practitionerModerationResponseSchema,
+  });
+  return result.ok
+    ? {
+        status: 'success',
+        message: change === 'suspend' ? 'suspended' : 'reinstated',
+        practice: result.data,
+      }
+    : actionError(errorKeyForApiFailure(result));
 }

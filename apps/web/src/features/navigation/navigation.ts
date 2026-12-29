@@ -19,7 +19,7 @@ const RULES: readonly NavigationRule[] = [
   { href: '/bookings', label: 'bookings', roles: ['client'] },
   { href: '/tracking', label: 'tracking', roles: ['client'] },
   { href: '/practice', label: 'practice', roles: ['practitioner'] },
-  { href: '/admin/practitioners', label: 'admin', roles: ['admin'] },
+  { href: '/admin', label: 'admin', roles: ['admin'] },
   { href: '/account', label: 'account', roles: null },
 ];
 

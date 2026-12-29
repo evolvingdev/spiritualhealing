@@ -25,21 +25,26 @@ async function withDatabase<T>(run: (sql: postgres.Sql) => Promise<T>): Promise<
   }
 }
 
-export interface ArrangedPractitioner {
+export interface ArrangedPractice {
   readonly userId: string;
   readonly slug: string;
   readonly serviceId: string;
 }
 
+export interface ArrangedPractitioner extends ArrangedPractice {
+  readonly email: string;
+}
+
 /** A practitioner nobody signs in as. */
 export async function arrangePractitioner(name: string): Promise<ArrangedPractitioner> {
-  const userId = await createConfirmedUser(uniqueEmail('arranged'), uniquePassword());
+  const email = uniqueEmail('arranged');
+  const userId = await createConfirmedUser(email, uniquePassword());
   await grantRole(userId, 'practitioner');
-  return arrangePractice(userId, name);
+  return { ...(await arrangePractice(userId, name)), email };
 }
 
 /** Can be booked every day from 09:00 to 17:00 in India, for an hour at a time. */
-export async function arrangePractice(userId: string, name: string): Promise<ArrangedPractitioner> {
+export async function arrangePractice(userId: string, name: string): Promise<ArrangedPractice> {
   const slug = `e2e-${randomUUID()}`;
   const serviceId = randomUUID();
   await withDatabase(async (sql) => {
@@ -76,7 +81,7 @@ export async function arrangeProfile(
 /** A paid booking of an hour. Paying needs a Razorpay account, so its outcome is arranged. */
 export async function arrangeConfirmedBooking(
   clientId: string,
-  practitioner: ArrangedPractitioner,
+  practitioner: ArrangedPractice,
   startsAt: Date,
 ): Promise<string> {
   const bookingId = randomUUID();
@@ -110,7 +115,7 @@ export function indianTime(days: number, hour: number): Date {
 /** What Razorpay would have reported for a paid booking, and the practitioner's share of it. */
 export async function arrangePayment(
   bookingId: string,
-  practitioner: ArrangedPractitioner,
+  practitioner: ArrangedPractice,
 ): Promise<void> {
   const reference = randomUUID().replaceAll('-', '').slice(0, 14);
   await withDatabase(async (sql) => {

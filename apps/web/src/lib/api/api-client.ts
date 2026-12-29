@@ -49,7 +49,10 @@ export async function queryPublicApi<T>(
   request: { readonly path: string } & { readonly responseSchema: z.ZodType<T> },
 ): Promise<ApiResult<T>> {
   return readResult(
-    await send({ method: 'GET', path: request.path }, { accessToken: null }),
+    await send(
+      { method: 'GET', path: request.path },
+      { accessToken: null, clientIp: readClientIp(await headers()) },
+    ),
     request.responseSchema,
   );
 }
@@ -65,29 +68,56 @@ export async function commandApi(request: ApiRequest): Promise<ApiResult<null>> 
     : toFailure(response.status, await readJson(response));
 }
 
+const SIGNED_OUT: ApiFailure = {
+  ok: false,
+  status: 401,
+  code: 'authentication_required',
+  fieldErrors: {},
+};
+
 async function sendAsUser(request: ApiRequest): Promise<Response | ApiFailure> {
+  const caller = await identifyCaller();
+  return caller === null ? SIGNED_OUT : send(request, caller);
+}
+
+interface Caller {
+  readonly accessToken: string | null;
+  /** Forwarded for the API's rate limits. */
+  readonly clientIp: string;
+}
+
+async function identifyCaller(): Promise<Caller | null> {
   const accessToken = await getAccessToken(await createSupabaseServerClient());
-  return accessToken === null
-    ? { ok: false, status: 401, code: 'authentication_required', fieldErrors: {} }
-    : send(request, { accessToken });
+  return accessToken === null ? null : { accessToken, clientIp: readClientIp(await headers()) };
+}
+
+export type UserQuery = <T>(request: WithResponse<T>) => Promise<ApiResult<T>>;
+
+/**
+ * `queryApi` for work that goes on after the response has begun, such as a long download: by then
+ * the request's cookies and headers can no longer be read, so they are read here, once.
+ */
+export async function createUserQuery(): Promise<UserQuery> {
+  const caller = await identifyCaller();
+  return async (request) =>
+    caller === null ? SIGNED_OUT : readResult(await send(request, caller), request.responseSchema);
 }
 
 /**
- * Calls our API from the Next.js server; the browser never calls it itself. The client IP is
- * forwarded for the API's rate limits, and a fresh correlation ID ties both servers' logs together.
+ * Calls our API from the Next.js server; the browser never calls it itself. A fresh correlation
+ * ID ties both servers' logs together.
  */
 async function send(
   request: ApiRequest,
-  { accessToken }: { readonly accessToken: string | null },
+  { accessToken, clientIp }: Caller,
 ): Promise<Response | ApiFailure> {
-  const requestHeaders = await headers();
   try {
     return await fetch(`${getServerEnv().apiInternalUrl}${API_PATH_PREFIX}${request.path}`, {
       method: request.method,
       headers: {
         Accept: 'application/json',
         'X-Request-Id': crypto.randomUUID(),
-        'X-Forwarded-For': readClientIp(requestHeaders),
+        'X-Forwarded-For': clientIp,
         ...(accessToken === null ? {} : { Authorization: `Bearer ${accessToken}` }),
         ...(request.body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(request.idempotencyKey === undefined

@@ -81,7 +81,9 @@
     "invalidPeriodEnd": "The end must be after the start, in the future and within a year.",
     "invalidPastDate": "Choose today or an earlier date.",
     "invalidActivities": "Use up to 20 activities, each at most 40 characters.",
-    "emptyEntry": "Write something first."
+    "emptyEntry": "Write something first.",
+    "invalidAmount": "Enter an amount in rupees, without commas.",
+    "invalidBankReference": "Use 4 to 40 letters, digits or hyphens, as on the bank statement."
   },
   "Fields": {
     "email": "Email address",
@@ -147,7 +149,8 @@
     "reasonSignedOut": "You have signed out.",
     "reasonSessionEnded": "Your session has ended. Please sign in again.",
     "reasonReauth": "For your security, please sign in again to continue.",
-    "reasonPasswordChanged": "Your password has been changed. Please sign in with your new password."
+    "reasonPasswordChanged": "Your password has been changed. Please sign in with your new password.",
+    "reasonAccountDeleted": "Your account and your data have been deleted. Thank you for the time you spent with us."
   },
   "SignInCode": {
     "title": "Sign in with a code",
@@ -210,14 +213,14 @@
     "security": "Security settings",
     "securityDescription": "Password, email address, two-step verification and sessions.",
     "profile": "Your details",
-    "profileDescription": "Your name, time zone and email language."
+    "profileDescription": "Your name, time zone and email language.",
+    "privacy": "Your data",
+    "privacyDescription": "Consent, a copy of your data, and closing your account."
   },
   "Security": {
     "title": "Security",
     "back": "Back to your account",
-    "reauthTitle": "Sign in again to make changes",
     "reauthDescription": "For your security, changing your password, email or two-step verification needs a sign-in within the last 5 minutes.",
-    "reauthButton": "Sign in again",
     "passwordTitle": "Change password",
     "passwordSubmit": "Change password",
     "passwordChanged": "Your password has been changed and your other devices have been signed out.",
@@ -248,7 +251,16 @@
     "grant": "Grant practitioner role",
     "revoke": "Remove practitioner role",
     "granted": "The practitioner role has been granted. They will be asked to set up two-step verification.",
-    "revoked": "The practitioner role has been removed."
+    "revoked": "The practitioner role has been removed.",
+    "revokeConsequence": "Removing the role also cancels their upcoming sessions, with full refunds to the clients.",
+    "isSuspended": "Their profile is suspended: clients cannot find or book them.",
+    "isNotSuspended": "Their profile is not suspended.",
+    "suspend": "Suspend profile",
+    "reinstate": "Reinstate profile",
+    "suspended": "The profile is now suspended. Bookings already made are not cancelled.",
+    "reinstated": "The profile has been reinstated.",
+    "asClient": "Their bookings as a client",
+    "asPractitioner": "Their sessions as a practitioner"
   },
   "Legal": {
     "terms": "Terms of Service",
@@ -774,5 +786,84 @@
     "deleteTitle": "Delete this entry?",
     "deleteConsequence": "Your entry of {date} will be deleted for good.",
     "deleted": "The entry has been deleted."
+  },
+  "Reauthentication": {
+    "title": "Please sign in again",
+    "description": "For your security, this needs a sign-in within the last 5 minutes. You will come straight back here.",
+    "button": "Sign in again"
+  },
+  "AdminHome": {
+    "title": "Administration",
+    "description": "Everything you do here is recorded.",
+    "practitioners": "Practitioner access",
+    "practitionersDescription": "Grant or remove the role, suspend a profile.",
+    "bookings": "Bookings",
+    "bookingsDescription": "Look up a booking, or cancel it with a full refund.",
+    "payouts": "Payouts",
+    "payoutsDescription": "What practitioners are owed, and transfers made."
+  },
+  "AdminBookings": {
+    "title": "Bookings",
+    "description": "Shown without names. To find one member’s bookings, look them up under Practitioner access.",
+    "back": "Administration",
+    "filtered": "Showing one member’s bookings.",
+    "showAll": "Show all",
+    "emptyTitle": "No bookings",
+    "emptyDescription": "Nothing matches here.",
+    "bookingId": "Booking",
+    "clientId": "Client",
+    "practitionerId": "Practitioner",
+    "erased": "account deleted",
+    "cancel": "Cancel booking",
+    "cancelTitle": "Cancel this booking?",
+    "keep": "Keep the booking",
+    "confirmCancel": "Yes, cancel it",
+    "consequence": "If it was paid, the client gets a full refund of {amount}, whatever the time, and the practitioner is not paid. Both are emailed."
+  },
+  "AdminPayouts": {
+    "title": "Payouts",
+    "description": "Make the transfer at your bank first, then record it here. Nothing is paid from this page.",
+    "back": "Administration",
+    "emptyTitle": "Nothing to pay",
+    "emptyDescription": "Practitioners appear here once they have earned something.",
+    "unnamed": "Practitioner without a profile",
+    "amount": "Amount transferred, in rupees",
+    "bankReference": "Bank reference",
+    "bankReferenceHint": "The UTR or reference number of the transfer.",
+    "record": "Record transfer",
+    "recorded": "The transfer has been recorded."
+  },
+  "Privacy": {
+    "title": "Your data",
+    "description": "What you have agreed to, a copy of what we hold, and how to leave.",
+    "back": "Back to your account",
+    "consentsTitle": "Your consent",
+    "session_records": "Sharing before a session",
+    "session_recordsDescription": "Your answers before a session, and the notes a practitioner keeps about you.",
+    "session_recordsConsequence": "All your answers before sessions, and all notes about you, will be deleted for good. Your bookings stay.",
+    "self_tracking": "Journal, moods and practices",
+    "self_trackingDescription": "What you write and note for yourself.",
+    "self_trackingConsequence": "Your whole journal, all mood check-ins and all practices will be deleted for good. Download a copy first if you want to keep them.",
+    "granted": "Agreed",
+    "notGranted": "Not agreed",
+    "neverAsked": "You have not been asked yet. We ask when you first use it.",
+    "grantedOn": "You agreed on {date}.",
+    "withdrawnOn": "You have not agreed to the current wording. Your last decision was on {date}.",
+    "withdraw": "Withdraw",
+    "withdrawLabel": "Withdraw: {purpose}",
+    "withdrawTitle": "Withdraw your consent?",
+    "keepConsent": "Keep it",
+    "confirmWithdraw": "Withdraw and delete",
+    "exportTitle": "A copy of your data",
+    "exportDescription": "One file with everything we hold about you, including your journal. Keep it somewhere safe. A practitioner’s own notes are not included; write to us to ask about those.",
+    "export": "Download my data",
+    "exportFailed": "We could not prepare your file. Please try again in a few minutes.",
+    "deleteAccount": "Delete my account",
+    "deleteDescription": "Deletes your account and everything you wrote. We keep payment records, without your name, because the law asks us to.",
+    "deleteTitle": "Delete your account?",
+    "deleteConsequence": "This cannot be undone. Your journal, moods, practices, answers and profile are deleted for good, and you cannot sign in again.",
+    "keepAccount": "Keep my account",
+    "understood": "I understand that this cannot be undone.",
+    "confirmDelete": "Delete my account for good"
   }
 }

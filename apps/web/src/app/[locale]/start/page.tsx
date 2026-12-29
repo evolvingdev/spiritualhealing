@@ -6,7 +6,7 @@ import { redirect } from '@/i18n/navigation';
 export default async function StartPage(): Promise<never> {
   const { roles } = await requireAccount({ returnTo: '/start' });
   const href = roles.includes('admin')
-    ? '/admin/practitioners'
+    ? '/admin'
     : roles.includes('practitioner')
       ? '/practice'
       : roles.includes('client')

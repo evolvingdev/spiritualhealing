@@ -7,6 +7,8 @@ export interface ConfirmDialogProps {
   /** The button that opens the dialog. */
   readonly trigger: string;
   readonly triggerVariant?: ButtonProps['variant'];
+  /** A fuller name for the button where several look alike. It begins with the visible text. */
+  readonly triggerLabel?: string;
   readonly title: string;
   readonly dismissLabel: string;
   /** What will happen, and the form that makes it happen. */
@@ -20,6 +22,7 @@ export interface ConfirmDialogProps {
 export function ConfirmDialog({
   trigger,
   triggerVariant = 'danger',
+  triggerLabel,
   title,
   dismissLabel,
   children,
@@ -28,7 +31,11 @@ export function ConfirmDialog({
   const titleId = useId();
   return (
     <>
-      <Button variant={triggerVariant} onClick={() => dialog.current?.showModal()}>
+      <Button
+        variant={triggerVariant}
+        aria-label={triggerLabel}
+        onClick={() => dialog.current?.showModal()}
+      >
         {trigger}
       </Button>
       <dialog

@@ -86,7 +86,7 @@ test.describe('admin', () => {
     await enrollAuthenticator(page);
     await completeOnboarding(page);
 
-    await page.getByRole('link', { name: 'Admin' }).click();
+    await page.getByRole('link', { name: /^Practitioner access/ }).click();
     await expectNoAccessibilityViolations(page);
     await page.getByLabel('Email address').fill(memberEmail);
     await page.getByRole('button', { name: 'Look up' }).click();

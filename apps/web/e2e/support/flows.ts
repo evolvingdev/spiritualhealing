@@ -94,3 +94,10 @@ export async function signInAsNewPractitioner(
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
   return { userId };
 }
+
+/** A new admin, past two-step verification and onboarding. */
+export async function signInAsNewAdmin(page: Page, label: string): Promise<void> {
+  await signInAsNewUser(page, label, 'admin');
+  await enrollAuthenticator(page);
+  await completeOnboarding(page);
+}
