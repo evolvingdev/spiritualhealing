@@ -7,6 +7,7 @@ import {
   createNonce,
   NONCE_HEADER,
 } from '@/lib/security/content-security-policy';
+import { isPaymentPage, RAZORPAY_FRAME_ORIGIN } from '@/lib/security/payment-page';
 import { refreshSession } from '@/lib/supabase/refresh-session';
 
 const handleLocale = createIntlMiddleware(routing);
@@ -28,6 +29,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     formActionOrigins: env.isGoogleSignInEnabled
       ? [new URL(env.supabaseUrl).origin, GOOGLE_SIGN_IN_ORIGIN]
       : [],
+    frameOrigins: isPaymentPage(request.nextUrl.pathname) ? [RAZORPAY_FRAME_ORIGIN] : [],
   });
 
   const session = await refreshSession(request);

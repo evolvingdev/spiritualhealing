@@ -1,11 +1,12 @@
 import type { ClientBooking } from '@spiritualhealing/shared';
 import { Video } from 'lucide-react';
 import type { Metadata } from 'next';
-import { getFormatter, getTranslations } from 'next-intl/server';
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import { Detail, DetailsList } from '@/components/ui/details-list';
+import { LinkCard } from '@/components/ui/link-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { TextLink } from '@/components/ui/text-link';
 import { requireRole } from '@/features/account/require-account';
@@ -16,7 +17,7 @@ import { CancelBooking } from '@/features/bookings/components/cancel-booking';
 import { HoldCountdown } from '@/features/bookings/components/hold-countdown';
 import { isRefundable } from '@/features/bookings/refundable';
 import { ClientMessages } from '@/i18n/client-messages';
-import { Link } from '@/i18n/navigation';
+import { getPathname, Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/format/money';
 import { readNotice } from '@/lib/notice';
 import type { SearchParams } from '@/lib/search-params';
@@ -35,7 +36,7 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
   const { bookingId } = await params;
   await requireRole('client', `/bookings/${bookingId}`);
   const [booking, timeZone] = await Promise.all([getOwnBooking(bookingId), getViewerTimeZone()]);
-  const notice = await readNotice(searchParams, ['held', 'moved']);
+  const notice = await readNotice(searchParams, ['paid', 'moved']);
   const t = await getTranslations('Booking');
   const format = await getFormatter();
   return (
@@ -48,6 +49,7 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
           <BookingStatus status={booking.status} />
         </PageHeader>
         {notice === 'moved' ? <Alert tone="success">{t('moved')}</Alert> : null}
+        {notice === 'paid' ? <PaymentOutcome status={booking.status} /> : null}
         <NextStep booking={booking} timeZone={timeZone} />
         <Card>
           <DetailsList>
@@ -65,6 +67,7 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
             <CancellationDetails booking={booking} timeZone={timeZone} />
           </DetailsList>
         </Card>
+        <Papers booking={booking} />
         <Changes booking={booking} />
       </div>
     </ClientMessages>
@@ -74,6 +77,17 @@ export default async function BookingPage({ params, searchParams }: BookingPageP
 interface BookingPartProps {
   readonly booking: ClientBooking;
   readonly timeZone: string;
+}
+
+/** After paying: what the API says became of it, whatever the address claims. */
+async function PaymentOutcome({ status }: Pick<ClientBooking, 'status'>) {
+  const t = await getTranslations('Booking');
+  if (status === 'confirmed') {
+    return <Alert tone="success">{t('paid')}</Alert>;
+  }
+  return status === 'expired' || status === 'cancelled' ? (
+    <Alert tone="info">{t('paidTooLate')}</Alert>
+  ) : null;
 }
 
 /** What the client can do about this booking right now, if anything. */
@@ -92,6 +106,12 @@ async function NextStep({ booking, timeZone }: BookingPartProps) {
         <p>
           <HoldCountdown expiresAt={booking.holdExpiresAt} />
         </p>
+        <Button asChild>
+          {/* Not an in-app link: the payment page needs a full load for its own security policy. */}
+          <a href={getPathname({ href: `/bookings/${booking.id}/pay`, locale: await getLocale() })}>
+            {t('payNow', { amount: formatMoney(format, booking.priceMinor) })}
+          </a>
+        </Button>
       </Card>
     );
   }
@@ -128,7 +148,9 @@ async function CancellationDetails({ booking, timeZone }: BookingPartProps) {
         )}
         {booking.refundMinor === null ? null : (
           <Detail name={t('refund')}>
-            {booking.refundMinor === 0 ? t('noRefund') : formatMoney(format, booking.refundMinor)}
+            {booking.refundMinor === 0
+              ? t('noRefund')
+              : t('refundAmount', { amount: formatMoney(format, booking.refundMinor) })}
           </Detail>
         )}
       </>
@@ -150,6 +172,30 @@ async function CancellationDetails({ booking, timeZone }: BookingPartProps) {
           })
         : t('refundOver')}
     </Detail>
+  );
+}
+
+/** What goes with the session: the client's own words beforehand, and the receipt. */
+async function Papers({ booking }: { readonly booking: ClientBooking }) {
+  const t = await getTranslations('Booking');
+  const hasSession = booking.status === 'confirmed' || booking.status === 'completed';
+  const isPaid = hasSession || (booking.status === 'cancelled' && (booking.refundMinor ?? 0) > 0);
+  const papers = [
+    ...(hasSession ? (['intake'] as const) : []),
+    ...(isPaid ? (['receipt'] as const) : []),
+  ];
+  return papers.length === 0 ? null : (
+    <ul className="grid gap-4 sm:grid-cols-2">
+      {papers.map((paper) => (
+        <li key={paper}>
+          <LinkCard
+            href={`/bookings/${booking.id}/${paper}`}
+            title={t(paper)}
+            description={t(`${paper}Description`)}
+          />
+        </li>
+      ))}
+    </ul>
   );
 }
 

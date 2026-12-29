@@ -12,6 +12,8 @@ export interface ContentSecurityPolicyOptions {
   readonly isDevelopment: boolean;
   /** Extra navigation targets a form may lead to (the OAuth sign-in hosts). */
   readonly formActionOrigins: readonly string[];
+  /** Other sites this page may show inside itself. None, except the checkout on the payment page. */
+  readonly frameOrigins?: readonly string[];
 }
 
 /**
@@ -24,6 +26,7 @@ export function buildContentSecurityPolicy({
   nonce,
   isDevelopment,
   formActionOrigins,
+  frameOrigins = [],
 }: ContentSecurityPolicyOptions): string {
   const directives: Record<string, readonly string[]> = {
     'default-src': ["'self'"],
@@ -39,6 +42,7 @@ export function buildContentSecurityPolicy({
     'img-src': ["'self'", 'data:'],
     'font-src': ["'self'"],
     'connect-src': ["'self'", ...(isDevelopment ? ['ws:'] : [])],
+    'frame-src': frameOrigins.length === 0 ? ["'none'"] : frameOrigins,
     'form-action': ["'self'", ...formActionOrigins],
     'frame-ancestors': ["'none'"],
     'base-uri': ["'none'"],

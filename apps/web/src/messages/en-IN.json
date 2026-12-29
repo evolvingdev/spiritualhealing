@@ -59,7 +59,8 @@
     "invalid_hours": "Please check your hours. Each period must end after it starts, and periods on the same day must not overlap.",
     "too_many_holds": "You already have 3 bookings waiting for payment. Please pay for one or cancel it first.",
     "own_service": "You cannot book your own service.",
-    "refund_changed": "The time for a full refund has just passed, so nothing was cancelled. Please check again before you decide."
+    "refund_changed": "The time for a full refund has just passed, so nothing was cancelled. Please check again before you decide.",
+    "client_consent_required": "Your client has not agreed to notes being kept, so these were not saved. They can agree on the “Before the session” page of their booking."
   },
   "FieldErrors": {
     "required": "This field is required.",
@@ -317,7 +318,9 @@
     "availabilityDescription": "Your usual week, and days off.",
     "bookings": "Bookings",
     "bookingsDescription": "Who you are meeting, and when.",
-    "seePublicProfile": "See your profile as clients do"
+    "seePublicProfile": "See your profile as clients do",
+    "earnings": "Earnings",
+    "earningsDescription": "What you have earned, and what has been paid to you."
   },
   "PracticeProfile": {
     "title": "Your public profile",
@@ -513,7 +516,17 @@
     "party_practitioner": "The practitioner",
     "party_admin": "Spiriteal",
     "refund": "Refund",
-    "noRefund": "None"
+    "noRefund": "None",
+    "payNow": "Pay {amount}",
+    "paid": "Thank you. Your payment went through and your booking is confirmed. We have emailed you the details.",
+    "paidTooLate": "Your payment arrived after the time was released, so we could not confirm the booking. You will get all your money back.",
+    "refundAmount": "{amount}, to the account or card you paid with",
+    "intake": "Before the session",
+    "intakeDescription": "Share anything you would like your practitioner to know. Optional.",
+    "receipt": "Receipt",
+    "receiptDescription": "What you paid, to print or keep.",
+    "records": "Client’s answers and your notes",
+    "recordsDescription": "Sensitive. Each time you open this page is recorded."
   },
   "PracticeBookings": {
     "title": "Your sessions",
@@ -523,5 +536,84 @@
     "upcomingEmptyDescription": "New bookings will be here, and we will email you about each one.",
     "pastEmptyTitle": "No past sessions",
     "pastEmptyDescription": "Sessions that are over will be here."
+  },
+  "Payment": {
+    "title": "Pay for your session",
+    "pay": "Pay {amount}",
+    "payWithin": "Pay by",
+    "secure": "Payment is handled by Razorpay, by UPI, card or netbanking. Your card and UPI details never reach us.",
+    "back": "Not now, back to the booking",
+    "checkoutDescription": "Online session",
+    "dismissed": "You closed the payment window, so nothing was paid. You can try again while we hold your time.",
+    "checkoutBlocked": "The payment window could not open. An ad blocker or a weak connection may be stopping it. Please check and try again.",
+    "checking": "Confirming your payment. Please keep this page open.",
+    "slow": "Your bank is taking a little longer. You do not need to pay again: we will email you as soon as the booking is confirmed.",
+    "seeBooking": "See the booking"
+  },
+  "Receipt": {
+    "title": "Receipt",
+    "back": "Back to the booking",
+    "print": "Print",
+    "paidOn": "Paid on",
+    "service": "Session",
+    "practitioner": "Practitioner",
+    "sessionOn": "Session date",
+    "amount": "Amount paid",
+    "tax": "Tax included",
+    "refund": "Refund",
+    "refund_pending": "{amount}, on its way",
+    "refund_processed": "{amount}, paid back",
+    "refund_failed": "{amount}, delayed. We are looking into it.",
+    "reference": "Payment reference",
+    "notTaxInvoice": "This is a payment receipt, not a tax invoice."
+  },
+  "Earnings": {
+    "title": "Your earnings",
+    "description": "You earn your share a day after a session ends. We then pay it to your bank account.",
+    "back": "Back to your practice",
+    "due": "To be paid to you",
+    "earned": "Earned so far",
+    "paidOut": "Paid to you",
+    "emptyTitle": "No earnings yet",
+    "emptyDescription": "Your first session will appear here a day after it ends.",
+    "kind_earning": "Session",
+    "kind_payout": "Paid to your bank account",
+    "seeSession": "See the session"
+  },
+  "Consent": {
+    "readPrivacy": "Read the Privacy Notice",
+    "agree": "Agree and continue",
+    "session_records_title": "First, your consent",
+    "session_records_what": "What you write here may be sensitive, such as your health, your beliefs or how you are feeling.",
+    "session_records_who": "We store it encrypted. Only the practitioner you booked can read it in Spiriteal, and they may keep notes about your session.",
+    "session_records_optional": "You do not have to share anything. Your session goes ahead either way.",
+    "session_records_withdraw": "You can withdraw your consent at any time. We then delete your answers and the notes about you.",
+    "session_records_agree": "I agree that Spiriteal stores what I share before a session and shows it to the practitioner I booked, who may keep notes about me.",
+    "self_tracking_title": "First, your consent",
+    "self_tracking_what": "Your journal, moods and practices can say a lot about your health, your beliefs and your feelings.",
+    "self_tracking_who": "We store them encrypted, for you alone. No practitioner or administrator can open them in Spiriteal.",
+    "self_tracking_optional": "You can use everything else in Spiriteal without this.",
+    "self_tracking_withdraw": "You can withdraw your consent at any time. We then delete everything you wrote here.",
+    "self_tracking_agree": "I agree that Spiriteal stores my journal, mood check-ins and practices for me."
+  },
+  "SessionRecords": {
+    "intakeTitle": "Before the session",
+    "intakeDescription": "This is optional. Share only what you are comfortable with.",
+    "intakeLabel": "What would you like your practitioner to know?",
+    "intakeHint": "For example, what brings you here, or what you hope for. You can change it until the session ends.",
+    "intakeSaved": "Saved. Your practitioner can read it now.",
+    "intakeClosed": "This session is over, so your answers can no longer be changed.",
+    "intakeEmpty": "You did not write anything.",
+    "recordsTitle": "Session records",
+    "recordsDescription": "Please read this in private. Each time you open this page is recorded.",
+    "backToSession": "Back to the session",
+    "clientIntakeTitle": "What your client shared",
+    "clientIntakeEmpty": "Your client has not shared anything.",
+    "notesTitle": "Your notes",
+    "notesDescription": "Your client does not see these notes. You can write them only if your client has agreed to it.",
+    "notesLabel": "Notes about this session",
+    "notesHint": "Write only what helps your work with this client.",
+    "notesSaved": "Your notes have been saved.",
+    "save": "Save"
   }
 }

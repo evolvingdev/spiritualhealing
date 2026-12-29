@@ -60,15 +60,17 @@ export default async function PracticePage({
       <VisibilityCard profile={profile} />
       <nav aria-label={t('manage')}>
         <ul className="grid gap-4 sm:grid-cols-2">
-          {(['bookings', 'profile', 'services', 'availability'] as const).map((section) => (
-            <li key={section}>
-              <LinkCard
-                href={`/practice/${section}`}
-                title={t(section)}
-                description={t(`${section}Description`)}
-              />
-            </li>
-          ))}
+          {(['bookings', 'earnings', 'profile', 'services', 'availability'] as const).map(
+            (section) => (
+              <li key={section}>
+                <LinkCard
+                  href={`/practice/${section}`}
+                  title={t(section)}
+                  description={t(`${section}Description`)}
+                />
+              </li>
+            ),
+          )}
         </ul>
       </nav>
     </div>

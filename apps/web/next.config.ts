@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { PAYMENT_PAGE_SOURCE, RAZORPAY_FRAME_ORIGIN } from './src/lib/security/payment-page';
 
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
 
@@ -19,6 +20,18 @@ const SECURITY_HEADERS = [
   { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
 ];
 
+/**
+ * What the payment page needs on top: the checkout may use the browser's payment sheet, and a
+ * bank's window may report back to the frame that opened it. Later rules win over earlier ones.
+ */
+const PAYMENT_PAGE_HEADERS = [
+  {
+    key: 'Permissions-Policy',
+    value: `camera=(), microphone=(), geolocation=(), payment=(self "${RAZORPAY_FRAME_ORIGIN}"), usb=()`,
+  },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
@@ -29,7 +42,10 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: '64kb' },
   },
   headers() {
-    return Promise.resolve([{ source: '/:path*', headers: SECURITY_HEADERS }]);
+    return Promise.resolve([
+      { source: '/:path*', headers: SECURITY_HEADERS },
+      { source: PAYMENT_PAGE_SOURCE, headers: PAYMENT_PAGE_HEADERS },
+    ]);
   },
 };
 

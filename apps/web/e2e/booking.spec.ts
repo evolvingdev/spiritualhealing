@@ -33,6 +33,7 @@ test.describe('from another country', () => {
   test('a visitor chooses a time, creates an account and holds that very time', async ({
     page,
   }) => {
+    await page.route('https://checkout.razorpay.com/**', (route) => route.abort());
     const practitioner = await arrangePractitioner('Kavya Nair');
     const start = indianTime(5, 15);
     const londonTime = show(start, LONDON, { timeStyle: 'short' });
@@ -81,11 +82,13 @@ test.describe('from another country', () => {
 
     await test.step('hold the time once, even with a double click', async () => {
       await page.getByRole('button', { name: 'Hold this time' }).dblclick();
-      await expect(page.getByText('We are holding this time for you')).toBeVisible();
-      await expect(page.getByText('Waiting for payment')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Pay for your session' })).toBeVisible();
       await expect(page.getByText(show(start, LONDON, { dateStyle: 'full' }))).toBeVisible();
       await expect(page.getByText(/^(Greenwich Mean|British Summer) Time$/)).toBeVisible();
       await expect(page.getByRole('timer')).toHaveText(/^1[34]:\d\d left$/);
+      await page.getByRole('link', { name: 'Not now, back to the booking' }).click();
+      await expect(page.getByText('We are holding this time for you')).toBeVisible();
+      await expect(page.getByText('Waiting for payment')).toBeVisible();
       await expectNoAccessibilityViolations(page);
       await page.getByRole('link', { name: 'All bookings' }).click();
       await expect(page.getByText('Quiet hour, with Kavya Nair')).toHaveCount(1);
@@ -167,8 +170,7 @@ test('a client moves and cancels a booking, and cannot see anyone else’s', asy
     await open.click();
     await dialog.getByRole('button', { name: 'Yes, cancel it' }).click();
     await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
-    // The price, and the refund.
-    await expect(page.getByText('₹1,500', { exact: true })).toHaveCount(2);
+    await expect(page.getByText('₹1,500, to the account or card you paid with')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Join the session' })).toHaveCount(0);
   });
 

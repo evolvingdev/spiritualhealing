@@ -10,7 +10,7 @@ import {
 import { refresh } from 'next/cache';
 import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
-import { redirect } from '@/i18n/navigation';
+import { getPathname, redirect } from '@/i18n/navigation';
 import { queryApi, type ApiResult } from '@/lib/api/api-client';
 import { actionError, errorKeyForApiFailure, type ActionState } from '@/lib/forms/action-state';
 import { readTextFields } from '@/lib/forms/form-data';
@@ -25,9 +25,9 @@ const newBookingSchema = createBookingRequestSchema.extend({
 
 /** Holds the chosen time. The key was made with the form, so pressing twice books once. */
 export async function createBooking(
-  _previous: ActionState<never>,
+  _previous: ActionState<'held'>,
   formData: FormData,
-): Promise<ActionState<never>> {
+): Promise<ActionState<'held'>> {
   const parsed = newBookingSchema.safeParse(readTextFields(formData));
   if (!parsed.success) {
     return actionError('internal_error');
@@ -43,10 +43,9 @@ export async function createBooking(
     responseSchema: clientBookingSchema,
   });
   if (result.ok) {
-    return redirect({
-      href: { pathname: `/bookings/${result.data.id}`, query: { notice: 'held' } },
-      locale,
-    });
+    // The form opens it with a full page load, which the payment page needs for its own policy.
+    const payUrl = getPathname({ href: `/bookings/${result.data.id}/pay`, locale });
+    return { status: 'success', message: 'held', values: { payUrl } };
   }
   switch (result.code) {
     case 'profile_incomplete': {

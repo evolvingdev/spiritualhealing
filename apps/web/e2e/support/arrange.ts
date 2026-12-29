@@ -106,3 +106,31 @@ export function indianTime(days: number, hour: number): Date {
   const today = new Date(Date.now() + INDIA_OFFSET_MS).toISOString().slice(0, 10);
   return new Date(Date.parse(`${today}T00:00:00+05:30`) + days * DAY_MS + hour * HOUR_MS);
 }
+
+/** What Razorpay would have reported for a paid booking, and the practitioner's share of it. */
+export async function arrangePayment(
+  bookingId: string,
+  practitioner: ArrangedPractitioner,
+): Promise<void> {
+  const reference = randomUUID().replaceAll('-', '').slice(0, 14);
+  await withDatabase(async (sql) => {
+    await sql`insert into app.payments
+      (booking_id, status, amount_minor, currency, commission_bps, provider_order_id,
+       provider_payment_id, captured_at)
+      values (${bookingId}, 'captured', 150000, 'INR', 1500, ${`order_${reference}`},
+        ${`pay_${reference}`}, now())`;
+    await sql`insert into app.ledger_entries
+      (kind, amount_minor, currency, practitioner_id, booking_id)
+      values ('earning', 127500, 'INR', ${practitioner.userId}, ${bookingId})`;
+  });
+}
+
+/** How often this person opened a client's records. */
+export async function countRecordViews(practitionerId: string): Promise<number> {
+  const rows = await withDatabase(
+    (sql) => sql<{ total: number }[]>`select count(*)::int as total from app.audit_events
+      where actor_user_id = ${practitionerId}
+        and action in ('practitioner.intake_viewed', 'practitioner.notes_viewed')`,
+  );
+  return rows[0]?.total ?? 0;
+}

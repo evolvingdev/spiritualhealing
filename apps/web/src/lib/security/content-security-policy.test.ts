@@ -26,6 +26,22 @@ describe('buildContentSecurityPolicy', () => {
     expect(production.has('upgrade-insecure-requests')).toBe(true);
   });
 
+  it('shows no other site, unless the page is given one', () => {
+    expect(production.get('frame-src')).toBe("'none'");
+    const payment = directives(
+      buildContentSecurityPolicy({
+        nonce: 'abc',
+        isDevelopment: false,
+        formActionOrigins: [],
+        frameOrigins: ['https://api.razorpay.com'],
+      }),
+    );
+    expect(payment.get('frame-src')).toBe('https://api.razorpay.com');
+    // Everything else stays as strict as on any other page.
+    payment.delete('frame-src');
+    expect([...payment]).toEqual([...production].filter(([name]) => name !== 'frame-src'));
+  });
+
   it('adds only the given OAuth hosts as form targets', () => {
     const withGoogle = directives(
       buildContentSecurityPolicy({

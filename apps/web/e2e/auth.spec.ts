@@ -176,7 +176,7 @@ test.describe('language and security headers', () => {
     expect(await page.evaluate(() => document.cookie)).not.toContain('sb-');
   });
 
-  test('does not redirect to another site after sign-in', async ({ page }) => {
+  test('does not redirect to another site after sign-in', async ({ page, baseURL }) => {
     const email = uniqueEmail('redirect');
     const password = uniquePassword();
     await createConfirmedUser(email, password);
@@ -185,6 +185,6 @@ test.describe('language and security headers', () => {
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByRole('heading', { name: 'Before you begin' })).toBeVisible();
-    expect(new URL(page.url()).host).toBe('localhost:3000');
+    expect(new URL(page.url()).origin).toBe(baseURL);
   });
 });

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { Card } from '@/components/ui/card';
 import { Detail, DetailsList } from '@/components/ui/details-list';
+import { LinkCard } from '@/components/ui/link-card';
 import { PageHeader } from '@/components/ui/page-header';
 import { requireRole } from '@/features/account/require-account';
 import { getPracticeBooking } from '@/features/bookings/booking-queries';
@@ -49,6 +50,14 @@ export default async function PracticeBookingPage({
             )}
           </DetailsList>
         </Card>
+        {booking.status === 'confirmed' || booking.status === 'completed' ? (
+          <LinkCard
+            href={`/practice/bookings/${booking.id}/records`}
+            title={t('records')}
+            description={t('recordsDescription')}
+            prefetch={false}
+          />
+        ) : null}
         {booking.canCancel ? (
           <CancelBooking
             bookingId={booking.id}

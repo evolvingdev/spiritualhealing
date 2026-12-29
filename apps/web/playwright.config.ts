@@ -1,7 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
-const WEB_URL = 'http://localhost:3000';
-const API_READY_URL = 'http://127.0.0.1:3001/api/health/ready';
+/** Other ports let the suite run while something else is using the usual ones. */
+const WEB_PORT = process.env.E2E_WEB_PORT ?? '3000';
+const API_PORT = process.env.E2E_API_PORT ?? '3001';
+const WEB_URL = `http://localhost:${WEB_PORT}`;
+const API_URL = `http://127.0.0.1:${API_PORT}`;
 const SERVER_START_TIMEOUT_MS = 180_000;
 
 /**
@@ -28,17 +31,28 @@ export default defineConfig({
     // A control that never appears should fail quickly, not use up the whole test.
     actionTimeout: 15_000,
   },
+  // Both servers read their own `.env`; what is set here wins over it.
   webServer: [
     {
       command: 'node --env-file=.env dist/main.js',
       cwd: '../api',
-      url: API_READY_URL,
+      env: {
+        PORT: API_PORT,
+        WEB_BASE_URL: WEB_URL,
+        // No test may reach a real payment provider, whatever keys the developer has set up.
+        RAZORPAY_KEY_ID: '',
+        RAZORPAY_KEY_SECRET: '',
+        RAZORPAY_WEBHOOK_SECRET: '',
+        PLATFORM_COMMISSION_PERCENT: '',
+      },
+      url: `${API_URL}/api/health/ready`,
       reuseExistingServer: true,
       timeout: SERVER_START_TIMEOUT_MS,
     },
     {
       // The dev server: a production build refuses plain-http URLs, as it should.
-      command: 'pnpm exec next dev --port 3000',
+      command: `pnpm exec next dev --port ${WEB_PORT}`,
+      env: { SITE_URL: WEB_URL, API_INTERNAL_URL: API_URL },
       url: WEB_URL,
       reuseExistingServer: true,
       timeout: SERVER_START_TIMEOUT_MS,
