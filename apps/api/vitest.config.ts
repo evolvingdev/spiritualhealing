@@ -34,7 +34,7 @@ export default defineConfig({
   ...apiTestBase,
   test: {
     name: 'api',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
     setupFiles: ['reflect-metadata'],
   },
 });
