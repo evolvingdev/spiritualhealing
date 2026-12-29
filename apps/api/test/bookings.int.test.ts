@@ -79,6 +79,7 @@ describe('bookings (API)', () => {
       const booking = response.body as ClientBooking;
       expect(booking).toMatchObject({
         status: 'pending_payment',
+        serviceId: practitioner.serviceId,
         practitioner: { slug: practitioner.slug, displayName: 'Asha Rao' },
         serviceTitle: SERVICE.title,
         startsAt: startsAt.toISOString(),

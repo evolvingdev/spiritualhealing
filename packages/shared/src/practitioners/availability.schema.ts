@@ -85,6 +85,8 @@ export const slotsResponseSchema = z.strictObject({
   /** The practitioner's zone. Show times in the viewer's own zone, and say which. */
   timeZone: z.string(),
   slots: z.array(z.strictObject({ startsAt: z.iso.datetime(), endsAt: z.iso.datetime() })),
+  /** How long before the start a client may still cancel for a full refund. */
+  refundCutoffMinutes: z.number().int(),
 });
 
 export type SlotsResponse = z.infer<typeof slotsResponseSchema>;

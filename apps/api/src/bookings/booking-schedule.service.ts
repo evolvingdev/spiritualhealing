@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   findSlots,
   isOfferedSlot,
+  REFUND_CUTOFF_MINUTES,
   type Availability,
   type BookingId,
   type Interval,
@@ -68,6 +69,7 @@ export class BookingScheduleService {
         startsAt: startsAt.toISOString(),
         endsAt: endsAt.toISOString(),
       })),
+      refundCutoffMinutes: REFUND_CUTOFF_MINUTES,
     });
   }
 

@@ -243,7 +243,7 @@ describe('practitioners (API)', () => {
 
       const usual = await call('get', path);
       expect(usual.status).toBe(200);
-      expect(usual.body).toMatchObject({ timeZone: 'Asia/Kolkata' });
+      expect(usual.body).toMatchObject({ timeZone: 'Asia/Kolkata', refundCutoffMinutes: 1440 });
       expect(slotStarts(usual.body)).toHaveLength(9);
       expect(slotStarts(usual.body)[0]).toBe(local(9).toISOString());
       expect(slotStarts(usual.body).at(-1)).toBe(local(11).toISOString());

@@ -17,6 +17,7 @@ export function toClientBooking(booking: BookingDetails, now: Date): ClientBooki
   const { practitionerSlug: slug, practitionerName: displayName } = booking;
   return {
     ...commonFields(booking, now),
+    serviceId: booking.serviceId,
     practitioner: slug === null || displayName === null ? null : { slug, displayName },
     holdExpiresAt: status === 'pending_payment' ? booking.holdExpiresAt.toISOString() : null,
     freeCancellationUntil: freeCancellationUntil(booking).toISOString(),

@@ -66,6 +66,8 @@ const bookingShape = {
 /** A booking as the client who made it sees it. */
 export const clientBookingSchema = z.strictObject({
   ...bookingShape,
+  /** Where to look for free times when moving the session. Null once the service no longer exists. */
+  serviceId: z.uuid().nullable(),
   /** Null once the practitioner's account no longer exists. */
   practitioner: z.strictObject({ slug: z.string(), displayName: z.string() }).nullable(),
   /** Pay before this, or the slot is released. Null unless payment is pending. */
