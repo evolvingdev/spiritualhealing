@@ -49,6 +49,7 @@ test.describe('the public home page', () => {
 test.describe('personal details', () => {
   test('suggests the device’s time zone, and keeps what is saved', async ({ page }) => {
     await signInAsNewMember(page, 'profile');
+    await page.goto('/account');
     await page.getByRole('link', { name: /Your details/ }).click();
     await expect(page.getByRole('heading', { name: 'Your details' })).toBeVisible();
     await expect(page.getByLabel('Time zone')).not.toHaveValue('');

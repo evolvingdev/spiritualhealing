@@ -40,7 +40,7 @@ test.describe('two-step verification', () => {
       .getByLabel('6-digit code')
       .fill(totpCode(secret, new Date(Date.now() + TOTP_STEP_MS)));
     await page.getByRole('button', { name: 'Verify' }).click();
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
   });
 
   test('a practitioner must set up an authenticator before anything else', async ({ page }) => {
@@ -54,7 +54,7 @@ test.describe('two-step verification', () => {
     await expectNoAccessibilityViolations(page);
     await enrollAuthenticator(page);
     await completeOnboarding(page);
-    await expect(page.getByText('Practitioner', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to your practice' })).toBeVisible();
   });
 
   test('changes the password from security settings right after signing in', async ({ page }) => {

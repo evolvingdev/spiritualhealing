@@ -48,7 +48,7 @@ export default async function SignInPage({
         <p className="text-center text-sm text-muted-foreground">
           {t('SignIn.noAccount')}{' '}
           <Link
-            href="/sign-up"
+            href={{ pathname: '/sign-up', query: { next } }}
             className="text-link underline underline-offset-4 hover:no-underline"
           >
             {t('SignIn.createAccount')}

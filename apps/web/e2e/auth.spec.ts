@@ -31,7 +31,9 @@ test.describe('signing up and in', () => {
     await expectNoAccessibilityViolations(page);
     await completeOnboarding(page);
 
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
+    await expectNoAccessibilityViolations(page);
+    await page.getByRole('link', { name: 'Account' }).click();
     await expect(page.getByText('Member')).toBeVisible();
     await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
     await expectNoAccessibilityViolations(page);
@@ -54,7 +56,7 @@ test.describe('signing up and in', () => {
     await createConfirmedUser(email, password);
     await signInWithPassword(page, email, password);
     await completeOnboarding(page);
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
 
     await signOut(page);
     await page.goto('/account');
@@ -85,7 +87,7 @@ test.describe('signing up and in', () => {
     await page.getByLabel('6-digit code').fill(readCode(message.text));
     await page.getByRole('button', { name: 'Sign in' }).click();
     await completeOnboarding(page);
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
   });
 
   test('reset a forgotten password through the emailed link', async ({ page }) => {
@@ -112,7 +114,7 @@ test.describe('signing up and in', () => {
     await signInWithPassword(page, email, oldPassword);
     await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
     await signInWithPassword(page, email, newPassword);
-    await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome' })).toBeVisible();
   });
 
   test('answers a reset request for an unknown address exactly like a known one', async ({

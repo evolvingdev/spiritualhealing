@@ -60,10 +60,10 @@ export function HomePage() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild className="px-6">
-                <Link href="/sign-up">{t('createAccount')}</Link>
+                <Link href="/practitioners">{t('findPractitioner')}</Link>
               </Button>
               <Button asChild variant="secondary" className="px-6">
-                <Link href="/sign-in">{t('signIn')}</Link>
+                <Link href="/sign-up">{t('createAccount')}</Link>
               </Button>
             </div>
             <p className="mt-4 text-sm text-muted-foreground">{t('adultsOnly')}</p>

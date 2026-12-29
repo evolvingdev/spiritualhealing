@@ -1,12 +1,23 @@
 'use client';
 
-import { BriefcaseBusiness, CircleUser, ShieldCheck, type LucideIcon } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  CalendarDays,
+  CircleUser,
+  House,
+  Search,
+  ShieldCheck,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/class-names';
 import { isCurrentSection, type NavigationItem } from './navigation';
 
 const ICONS: Readonly<Record<NavigationItem['label'], LucideIcon>> = {
+  dashboard: House,
+  practitioners: Search,
+  bookings: CalendarDays,
   practice: BriefcaseBusiness,
   admin: ShieldCheck,
   account: CircleUser,

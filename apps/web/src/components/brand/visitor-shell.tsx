@@ -15,6 +15,9 @@ export function VisitorShell({ children }: { readonly children: ReactNode }) {
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-2 px-4 py-2">
           <BrandLink href="/" />
           <div className="flex items-center gap-1 sm:gap-2">
+            <Button asChild variant="ghost" className="hidden sm:inline-flex">
+              <Link href="/practitioners">{t('findPractitioner')}</Link>
+            </Button>
             <LocaleSwitcher />
             <Button asChild variant="secondary" className="px-3 sm:px-4">
               <Link href="/sign-in">{t('signIn')}</Link>

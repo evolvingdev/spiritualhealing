@@ -11,7 +11,7 @@ import { Input } from '@/components/ui/input';
 import { IDLE, type ActionState } from '@/lib/forms/action-state';
 import { signUp } from '../actions/sign-up';
 
-export function SignUpForm() {
+export function SignUpForm({ next }: { readonly next: string }) {
   const t = useTranslations();
   const [state, action] = useActionState<ActionState<'checkInbox'>, FormData>(signUp, IDLE);
   if (state.status === 'success') {
@@ -21,6 +21,7 @@ export function SignUpForm() {
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormError state={state} />
+      <input type="hidden" name="next" value={next} />
       <FormField label={t('Fields.email')} error={fieldErrors.email}>
         <Input
           name="email"

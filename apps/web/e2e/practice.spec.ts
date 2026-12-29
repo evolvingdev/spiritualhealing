@@ -1,5 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import {
+  arrangeConfirmedBooking,
+  arrangePractice,
+  arrangePractitioner,
+  arrangeProfile,
+  indianTime,
+} from './support/arrange';
+import {
   expectNoAccessibilityViolations,
   expectNoSidewaysScroll,
   signInAsNewMember,
@@ -116,12 +123,42 @@ test('a practitioner sets up a practice and makes it visible', async ({ page }) 
   });
 });
 
+test('a practitioner sees who is coming, and can cancel with a full refund', async ({ page }) => {
+  const { userId } = await signInAsNewPractitioner(page, 'sessions');
+  const practice = await arrangePractice(userId, 'Meera Iyer');
+  const other = await arrangePractitioner('Another Practitioner');
+  await arrangeProfile(other.userId, 'Sam Rivers', 'Europe/London');
+  const bookingId = await arrangeConfirmedBooking(other.userId, practice, indianTime(3, 10));
+
+  await page.goto('/practice');
+  await page.getByRole('link', { name: /^Bookings/ }).click();
+  await expect(page.getByText('Quiet hour, with Sam Rivers')).toBeVisible();
+  // On the practitioner's clock, not the client's.
+  await expect(page.getByText(/10:00\s–\s11:00\s?am/)).toBeVisible();
+  await expectNoAccessibilityViolations(page);
+  await page.goto(`/practice/bookings/${bookingId}`);
+  await expectNoAccessibilityViolations(page);
+  await page.getByRole('button', { name: 'Cancel booking' }).click();
+  await expect(page.getByText(/Your client gets a full refund of ₹1,500/)).toBeVisible();
+  await page.getByRole('button', { name: 'Yes, cancel it' }).click();
+  await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
+
+  const elsewhere = await arrangeConfirmedBooking(userId, other, indianTime(3, 14));
+  await page.goto(`/practice/bookings/${elsewhere}`);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+});
+
 test('the practice is closed to everyone else', async ({ page }) => {
   await page.goto('/practice/services');
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   await signInAsNewMember(page, 'no-practice');
   await expect(page.getByRole('link', { name: 'Practice' })).toHaveCount(0);
-  for (const path of ['/practice', '/practice/profile', '/practice/availability']) {
+  for (const path of [
+    '/practice',
+    '/practice/profile',
+    '/practice/availability',
+    '/practice/bookings',
+  ]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   }

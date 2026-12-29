@@ -72,12 +72,17 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
 }
 
 /** A new practitioner, past two-step verification and onboarding. Their practice is still empty. */
-export async function signInAsNewPractitioner(page: Page, label: string): Promise<void> {
+export async function signInAsNewPractitioner(
+  page: Page,
+  label: string,
+): Promise<{ userId: string }> {
   const email = uniqueEmail(label);
   const password = uniquePassword();
-  await grantRole(await createConfirmedUser(email, password), 'practitioner');
+  const userId = await createConfirmedUser(email, password);
+  await grantRole(userId, 'practitioner');
   await signInWithPassword(page, email, password);
   await enrollAuthenticator(page);
   await completeOnboarding(page);
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  return { userId };
 }

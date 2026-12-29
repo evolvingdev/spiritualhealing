@@ -3,13 +3,14 @@
 import { z } from 'zod';
 import { getServerEnv } from '@/config/server-env';
 import { actionError, type ActionState } from '@/lib/forms/action-state';
-import { emailField, newPasswordField } from '@/lib/forms/fields';
+import { emailField, newPasswordField, nextField } from '@/lib/forms/fields';
 import { parseForm, readTextFields } from '@/lib/forms/form-data';
 import { createSupabaseServerClient } from '@/lib/supabase/server-client';
 import { isAuthAttemptAllowed } from '../auth-attempts';
 import { isWeakPasswordError, platformErrorKey } from '../auth-errors';
+import { rememberReturnPath } from '../return-path';
 
-const signUpSchema = z.object({ email: emailField, password: newPasswordField });
+const signUpSchema = z.object({ email: emailField, password: newPasswordField, next: nextField });
 
 /**
  * Creates the identity; Supabase emails a confirmation link. Consent and the age attestation are
@@ -43,6 +44,9 @@ export async function signUp(
   const platformError = error === null ? null : platformErrorKey(error);
   if (platformError !== null) {
     return actionError(platformError, { values: { email } });
+  }
+  if (parsed.data.next !== undefined) {
+    await rememberReturnPath(parsed.data.next);
   }
   return { status: 'success', message: 'checkInbox' };
 }

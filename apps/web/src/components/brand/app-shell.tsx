@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { LocaleSwitcher } from '@/components/locale-switcher';
 import { Button } from '@/components/ui/button';
 import { signOut } from '@/features/auth/actions/sign-out';
-import type { NavigationItem } from '@/features/navigation/navigation';
+import { navigationForBar, type NavigationItem } from '@/features/navigation/navigation';
 import { NavigationLinks } from '@/features/navigation/navigation-links';
 import { DEFAULT_SIGNED_IN_PATH } from '@/lib/security/safe-redirect';
 import { BrandLink } from './brand-link';
@@ -48,7 +48,7 @@ export function AppShell({ navigation, children }: AppShellProps) {
         <SiteFooter />
       </div>
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
-        <NavigationLinks items={navigation} placement="bar" />
+        <NavigationLinks items={navigationForBar(navigation)} placement="bar" />
       </div>
     </div>
   );

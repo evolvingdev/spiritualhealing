@@ -59,8 +59,8 @@ export default async function PracticePage({
       {profile.isSuspended ? <Alert tone="error">{t('suspendedNotice')}</Alert> : null}
       <VisibilityCard profile={profile} />
       <nav aria-label={t('manage')}>
-        <ul className="grid gap-4 sm:grid-cols-3">
-          {(['profile', 'services', 'availability'] as const).map((section) => (
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {(['bookings', 'profile', 'services', 'availability'] as const).map((section) => (
             <li key={section}>
               <LinkCard
                 href={`/practice/${section}`}
@@ -122,6 +122,16 @@ async function VisibilityCard({ profile }: { readonly profile: PractitionerProfi
           );
         })}
       </ul>
+      {isPublished && !profile.isSuspended ? (
+        <p>
+          <TextLink
+            href={`/practitioners/${profile.slug}`}
+            className="inline-flex min-h-touch items-center"
+          >
+            {t('seePublicProfile')}
+          </TextLink>
+        </p>
+      ) : null}
       <ClientMessages namespaces={['Practice']}>
         <VisibilityForm isPublished={isPublished} isReady={missing.length === 0} />
       </ClientMessages>

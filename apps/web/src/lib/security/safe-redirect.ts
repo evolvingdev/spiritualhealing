@@ -1,5 +1,5 @@
 /** Where people land after signing in when no (valid) destination was requested. */
-export const DEFAULT_SIGNED_IN_PATH = '/account';
+export const DEFAULT_SIGNED_IN_PATH = '/start';
 
 /** Internal destinations a `next` parameter may point to (CLAUDE.md: no open redirects). */
 const ALLOWED_PREFIXES: readonly string[] = [
@@ -12,6 +12,7 @@ const ALLOWED_PREFIXES: readonly string[] = [
   '/practice',
   '/practitioners',
   '/reset-password',
+  '/start',
   '/tracking',
 ];
 

@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { isAuthAttemptAllowed } from '@/features/auth/auth-attempts';
+import { takeReturnPath } from '@/features/auth/return-path';
 import { localeOf, redirectToPage } from '@/features/auth/route-redirects';
 import { createSupabaseServerClient } from '@/lib/supabase/server-client';
 
@@ -9,16 +10,9 @@ const confirmationSchema = z.object({
   type: z.enum(['email', 'signup', 'recovery', 'email_change']),
 });
 
-const DESTINATIONS = {
-  email: '/account',
-  signup: '/account',
-  recovery: '/reset-password',
-  email_change: '/account/security',
-} as const;
-
 /**
  * Completes the links Supabase emails (sign-up confirmation, password recovery, email change):
- * verifies the one-time token hash and starts the session. The account page then sends a new
+ * verifies the one-time token hash and starts the session. The next page then sends a new
  * user through onboarding, and a recovered user to choose a new password.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
@@ -38,8 +32,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (error !== null) {
     return redirectToPage(locale, '/sign-in', { error: 'link_invalid' });
   }
-  const destination = DESTINATIONS[parsed.data.type];
-  return parsed.data.type === 'email_change'
-    ? redirectToPage(locale, destination, { notice: 'emailConfirmed' })
-    : redirectToPage(locale, destination);
+  switch (parsed.data.type) {
+    case 'email_change':
+      return redirectToPage(locale, '/account/security', { notice: 'emailConfirmed' });
+    case 'recovery':
+      return redirectToPage(locale, '/reset-password');
+    case 'email':
+    case 'signup':
+      return redirectToPage(locale, await takeReturnPath());
+  }
 }

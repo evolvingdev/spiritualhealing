@@ -8,7 +8,7 @@ import postgres from 'postgres';
  */
 const LOCAL_AUTH_URL = 'http://127.0.0.1:55321/auth/v1';
 const MAILPIT_API_URL = 'http://127.0.0.1:55324/api/v1';
-const LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:55322/postgres';
+export const LOCAL_DATABASE_URL = 'postgresql://postgres:postgres@127.0.0.1:55322/postgres';
 const MAIL_POLL_INTERVAL_MS = 500;
 const MAIL_POLL_ATTEMPTS = 40;
 const TOTP_STEP_SECONDS = 30;

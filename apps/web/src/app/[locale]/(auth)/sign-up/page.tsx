@@ -1,24 +1,29 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { AuthShell } from '@/components/brand/auth-shell';
+import { TextLink } from '@/components/ui/text-link';
 import { SignUpForm } from '@/features/auth/components/sign-up-form';
-import { Link } from '@/i18n/navigation';
+import { firstValue, type SearchParams } from '@/lib/search-params';
+import { toSafeInternalPath } from '@/lib/security/safe-redirect';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('SignUp');
   return { title: t('title') };
 }
 
-export default async function SignUpPage() {
+export default async function SignUpPage({
+  searchParams,
+}: {
+  readonly searchParams: SearchParams;
+}) {
+  const next = toSafeInternalPath(firstValue((await searchParams).next));
   const t = await getTranslations('SignUp');
   return (
     <AuthShell title={t('title')} description={t('description')}>
-      <SignUpForm />
+      <SignUpForm next={next} />
       <p className="mt-6 text-center text-sm text-muted-foreground">
         {t('haveAccount')}{' '}
-        <Link href="/sign-in" className="text-link underline underline-offset-4 hover:no-underline">
-          {t('signIn')}
-        </Link>
+        <TextLink href={{ pathname: '/sign-in', query: { next } }}>{t('signIn')}</TextLink>
       </p>
     </AuthShell>
   );
